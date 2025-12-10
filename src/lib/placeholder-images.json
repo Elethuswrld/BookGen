@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "pride-and-prejudice-cover",
+      "description": "Cover for Pride and Prejudice",
+      "imageUrl": "https://images.unsplash.com/photo-1535398089889-dd807df1dfaa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxib29rJTIwY292ZXJ8ZW58MHx8fHwxNzY1MzMwODk3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "book cover"
+    },
+    {
+      "id": "moby-dick-cover",
+      "description": "Cover for Moby Dick",
+      "imageUrl": "https://images.unsplash.com/photo-1707065444626-5887161f6746?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d2hhbGUlMjBzaGlwfGVufDB8fHx8MTc2NTI4OTkyOHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "whale ship"
+    }
+  ]
 }
