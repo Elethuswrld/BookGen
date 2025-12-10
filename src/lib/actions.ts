@@ -6,6 +6,8 @@ import { highlightRelatedText } from "@/ai/flows/highlight-related-text";
 import { generateChapterSummary } from "@/ai/flows/generate-chapter-summary";
 import { analyzeCharacter } from "@/ai/flows/analyze-character";
 import { exploreThemes } from "@/ai/flows/explore-themes";
+import * as mammoth from 'mammoth';
+import pdf from 'pdf-parse';
 
 import type { Question, EvaluationResult, Book } from "@/types";
 import { getFirebaseAdminServices } from '@/firebase/admin';
@@ -42,16 +44,33 @@ export async function highlightTextAction(
   return response.highlightedText;
 }
 
+async function getFileText(file: {
+    filepath: string;
+    originalFilename: string | null;
+    mimetype: string | null;
+}) {
+    const fs = require('fs').promises;
+    const fileBuffer = await fs.readFile(file.filepath);
 
-interface UploadBookPayload {
-    title: string;
-    author: string;
-    coverImage: string;
-    genre: string;
-    bookText: string;
+    if (file.mimetype === 'application/pdf') {
+        const data = await pdf(fileBuffer);
+        return data.text;
+    } else if (file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        const result = await mammoth.extractRawText({ buffer: fileBuffer });
+        return result.value;
+    } else if (file.mimetype === 'text/plain') {
+        return fileBuffer.toString('utf-8');
+    } else {
+        try {
+            const result = await mammoth.extractRawText({ buffer: fileBuffer });
+            return result.value;
+        } catch (e) {
+            throw new Error("Unsupported file type. Please upload a .txt, .docx, or .pdf file.");
+        }
+    }
 }
 
-export async function uploadBookAction(payload: UploadBookPayload) {
+export async function uploadBookAction(formData: FormData) {
     const { auth, firestore } = await getFirebaseAdminServices();
     
     const userId = auth.currentUser?.uid;
@@ -59,25 +78,48 @@ export async function uploadBookAction(payload: UploadBookPayload) {
         throw new Error("You must be logged in to upload a book.");
     }
     
-    // Create a single chapter with the full book text
+    const title = formData.get('title') as string;
+    const author = formData.get('author') as string;
+    const coverImage = formData.get('coverImage') as string;
+    const genre = formData.get('genre') as string;
+    const file = formData.get('bookFile') as File;
+
+    if (!file) {
+        throw new Error("Book file is required.");
+    }
+
+    const tempFilePath = `/tmp/${file.name}`;
+    const fs = require('fs').promises;
+    await fs.writeFile(tempFilePath, Buffer.from(await file.arrayBuffer()));
+
+    const bookText = await getFileText({
+        filepath: tempFilePath,
+        originalFilename: file.name,
+        mimetype: file.type,
+    });
+    
+    await fs.unlink(tempFilePath);
+
+    if (!bookText) {
+        throw new Error("Could not extract text from the file.");
+    }
+
     const chapters = [{
       id: 1,
       title: "Full Text",
-      content: payload.bookText,
+      content: bookText,
     }];
 
-    // 2. Prepare the book data for Firestore
     const newBook: Omit<Book, 'id' | 'uploadDate'> & { uploadDate: Timestamp } = {
-        title: payload.title,
-        author: payload.author,
-        coverImage: payload.coverImage,
-        genre: payload.genre,
+        title: title,
+        author: author,
+        coverImage: coverImage,
+        genre: genre,
         chapters: chapters,
         userId: userId,
         uploadDate: Timestamp.now(),
     };
 
-    // 3. Save the book to Firestore
     const userBooksCollection = firestore.collection(`users/${userId}/books`);
     const docRef = await userBooksCollection.add(newBook);
     return docRef.id;
