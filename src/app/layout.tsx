@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ChapterClarity",
+  title: "BookGen",
   description: "Read, learn, and grow with AI-powered quizzes.",
 };
 

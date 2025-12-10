@@ -13,12 +13,12 @@ export function AppHeader() {
           <Link href="/" className="flex items-center gap-2">
             <Logo />
             <span className="text-xl font-bold font-headline tracking-tight">
-              ChapterClarity
+              BookGen
             </span>
           </Link>
           <Avatar>
             <AvatarImage src={userAvatar} alt="User avatar" />
-            <AvatarFallback>CC</AvatarFallback>
+            <AvatarFallback>BG</AvatarFallback>
           </Avatar>
         </div>
       </div>
