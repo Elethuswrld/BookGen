@@ -55,11 +55,9 @@ interface UploadBookPayload {
 }
 
 export async function uploadBookAction(payload: UploadBookPayload | FormData) {
-    const { auth, firestore } = getFirebaseAdminServices();
+    const { auth, firestore } = await getFirebaseAdminServices();
     
-    const user = await auth.getUser(auth.app.options.auth?.uid || '');
-
-    const userId = user?.uid;
+    const userId = auth.currentUser?.uid;
     if (!userId) {
         throw new Error("You must be logged in to upload a book.");
     }
