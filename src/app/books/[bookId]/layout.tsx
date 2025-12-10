@@ -31,7 +31,7 @@ export default function BookLayout({
         <div className="min-h-screen flex flex-col">
             <AppHeader />
             <div className="flex-1 flex">
-                <aside className="w-64 border-r bg-card hidden md:block p-4">
+                <aside className="w-80 border-r bg-card hidden md:block p-4">
                     <Skeleton className="h-6 w-3/4 mb-2" />
                     <Skeleton className="h-4 w-1/2 mb-6" />
                     <div className="space-y-2">
@@ -61,7 +61,7 @@ export default function BookLayout({
     <div className="min-h-screen flex flex-col">
       <AppHeader />
       <div className="flex-1 flex">
-        <aside className="w-64 border-r bg-card hidden md:block">
+        <aside className="w-80 border-r bg-card hidden md:block">
             <ChapterList book={book} />
         </aside>
         <main className="flex-1 bg-background">

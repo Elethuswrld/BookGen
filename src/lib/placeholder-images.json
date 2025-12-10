@@ -3,14 +3,26 @@
     {
       "id": "pride-and-prejudice-cover",
       "description": "Cover for Pride and Prejudice",
-      "imageUrl": "https://images.unsplash.com/photo-1535398089889-dd807df1dfaa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxib29rJTIwY292ZXJ8ZW58MHx8fHwxNzY1MzMwODk3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1528459105426-b9548367069b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxib29rJTIwY292ZXJ8ZW58MHx8fHwxNzY1MzMwODk3fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "book cover"
     },
     {
       "id": "moby-dick-cover",
       "description": "Cover for Moby Dick",
-      "imageUrl": "https://images.unsplash.com/photo-1707065444626-5887161f6746?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d2hhbGUlMjBzaGlwfGVufDB8fHx8MTc2NTI4OTkyOHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1707066051008-ffbc2a517362?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx3aGFsZSUyMHNoaXB8ZW58MHx8fHwxNzY1Mjg5OTI4fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "whale ship"
+    },
+    {
+      "id": "frankenstein-cover",
+      "description": "Cover for Frankenstein",
+      "imageUrl": "https://images.unsplash.com/photo-1716147158347-1d99b602594d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjYXN0bGUlMjBzdG9ybXxlbnwwfHx8fDE3NjUzNjYzNTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "castle storm"
+    },
+    {
+      "id": "great-gatsby-cover",
+      "description": "Cover for The Great Gatsby",
+      "imageUrl": "https://images.unsplash.com/photo-1577952634265-f12b1e976ecf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhcnQlMjBkZWNvfGVufDB8fHx8MTc2NTM2NjM1NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "art deco"
     }
   ]
 }

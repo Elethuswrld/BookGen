@@ -5,7 +5,7 @@ import { AppHeader } from "@/app/components/app-header";
 import { Button } from "@/components/ui/button";
 import { Upload } from "lucide-react";
 import { useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Book } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";

@@ -25,7 +25,7 @@ export function ChapterList({ book }: ChapterListProps) {
       <ScrollArea className="flex-1">
         <nav className="p-2">
           <ul>
-            {book.chapters.map((chapter) => (
+            {book.chapters.sort((a, b) => a.id - b.id).map((chapter) => (
               <li key={chapter.id}>
                 <Link
                   href={`/books/${book.id}/${chapter.id}`}
@@ -33,7 +33,7 @@ export function ChapterList({ book }: ChapterListProps) {
                     "block px-4 py-2 rounded-md text-sm transition-colors",
                     chapter.id === currentChapterId
                       ? "bg-primary text-primary-foreground font-semibold"
-                      : "hover:bg-primary/50"
+                      : "hover:bg-primary/10"
                   )}
                 >
                   {chapter.title}

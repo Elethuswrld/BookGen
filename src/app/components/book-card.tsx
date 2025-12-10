@@ -16,7 +16,7 @@ export function BookCard({ book }: BookCardProps) {
       <Card className="overflow-hidden h-full group transition-all hover:shadow-lg hover:-translate-y-1">
         <CardContent className="p-0 flex flex-col h-full">
           <div className="relative w-full aspect-[2/3]">
-            {coverImage && (
+            {coverImage ? (
               <Image
                 src={coverImage.imageUrl}
                 alt={`Cover of ${book.title}`}
@@ -25,10 +25,14 @@ export function BookCard({ book }: BookCardProps) {
                 className="object-cover"
                 data-ai-hint={coverImage.imageHint}
               />
+            ) : (
+                <div className="w-full h-full bg-muted flex items-center justify-center">
+                    <span className="text-muted-foreground text-xs">No Image</span>
+                </div>
             )}
           </div>
           <div className="p-4 flex-1 flex flex-col">
-            <h3 className="font-bold font-headline text-lg leading-tight group-hover:text-purple-700">{book.title}</h3>
+            <h3 className="font-bold font-headline text-lg leading-tight group-hover:text-primary-foreground/80">{book.title}</h3>
             <p className="text-sm text-muted-foreground mt-1">{book.author}</p>
           </div>
         </CardContent>
