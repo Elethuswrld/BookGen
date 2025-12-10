@@ -37,7 +37,8 @@ const formSchema = z.object({
   }),
   coverImage: z.string().min(1, { message: 'Please select a cover image.' }),
   bookFile: z
-    .instanceof(FileList)
+    .any()
+    .refine((files) => typeof window === 'undefined' || files instanceof FileList, 'Must be a FileList.')
     .refine((files) => files?.length === 1, 'Book file is required.'),
 });
 
