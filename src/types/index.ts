@@ -43,7 +43,7 @@ export interface UserProgress {
 
 export interface ChapterSummary {
     id: string;
-    summary: string;
+    summaryText: string;
     chapterId: number;
     bookId: string;
     userId: string;

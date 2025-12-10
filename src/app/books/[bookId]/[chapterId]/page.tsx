@@ -7,20 +7,13 @@ import { ArrowLeft, ArrowRight, BrainCircuit, NotebookText } from "lucide-react"
 import { useUser, useDoc, useMemoFirebase, useCollection, setDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
 import { doc, query, where, collection, limit } from 'firebase/firestore';
 import { useFirestore } from "@/firebase";
-import type { Book, Chapter, ChapterSummary, UserProgress } from '@/types';
+import type { Book, ChapterSummary, UserProgress } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
 import { generateSummaryAction } from "@/lib/actions";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-function getChapter(book: Book | null, chapterId: number) {
-    if (!book) return null;
-    const chapter = book.chapters.find((c) => c.id === chapterId);
-    if (!chapter) return null;
-    return chapter;
-}
 
 function ChapterSummaryDisplay({ summary }: { summary: ChapterSummary | null }) {
   if (!summary) return null;
@@ -34,7 +27,7 @@ function ChapterSummaryDisplay({ summary }: { summary: ChapterSummary | null }) 
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-primary-foreground/80">{summary.summary}</p>
+        <p className="text-primary-foreground/80">{summary.summaryText}</p>
       </CardContent>
     </Card>
   )
@@ -129,7 +122,7 @@ export default function ChapterPage() {
     notFound();
   }
   
-  const chapter = getChapter(book, chapterId);
+  const chapter = book.chapters.find((c) => c.id === chapterId);
 
   if (!chapter) {
     notFound();
@@ -141,7 +134,7 @@ export default function ChapterPage() {
     try {
       const { summary: summaryText } = await generateSummaryAction(chapter.content);
       const summaryData: Omit<ChapterSummary, 'id'> = {
-        summary: summaryText,
+        summaryText: summaryText,
         chapterId: chapter.id,
         bookId: book.id,
         userId: user.uid,
