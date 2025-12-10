@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -199,12 +200,22 @@
         "summaryText": {
           "type": "string",
           "description": "The AI-generated summary of the chapter."
+        },
+        "bookId": {
+          "type": "string",
+          "description": "Denormalized reference to Book."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized reference to User."
         }
       },
       "required": [
         "id",
         "chapterId",
-        "summaryText"
+        "summaryText",
+        "bookId",
+        "userId"
       ]
     },
     "CharacterAnalysis": {
@@ -228,13 +239,18 @@
         "analysisText": {
           "type": "string",
           "description": "The AI-generated analysis of the character."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized reference to User."
         }
       },
       "required": [
         "id",
         "bookId",
         "characterName",
-        "analysisText"
+        "analysisText",
+        "userId"
       ]
     },
     "Theme": {
@@ -258,13 +274,18 @@
         "description": {
           "type": "string",
           "description": "A description of the theme."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Denormalized reference to User."
         }
       },
       "required": [
         "id",
         "bookId",
         "themeName",
-        "description"
+        "description",
+        "userId"
       ]
     }
   },

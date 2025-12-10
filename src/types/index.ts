@@ -33,6 +33,14 @@ export interface EvaluationResult {
   relatedContext: string;
 }
 
+export interface UserProgress {
+  id: string;
+  userId: string;
+  bookId: string;
+  lastChapterCompleted: number;
+  quizScores: number[];
+}
+
 export interface ChapterSummary {
     id: string;
     summary: string;
