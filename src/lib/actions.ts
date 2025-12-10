@@ -54,6 +54,7 @@ interface UploadBookPayload {
     title: string;
     author: string;
     coverImage: string;
+    genre: string;
     bookText: string;
 }
 
@@ -76,6 +77,7 @@ export async function uploadBookAction(payload: UploadBookPayload) {
         title: payload.title,
         author: payload.author,
         coverImage: payload.coverImage,
+        genre: payload.genre,
         chapters: chapters.map(c => ({...c, content: c.content || ''})),
         userId: userId,
         uploadDate: serverTimestamp(),

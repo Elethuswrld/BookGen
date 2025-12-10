@@ -57,6 +57,17 @@
         "userId": {
           "type": "string",
           "description": "Reference to User. (Relationship: User 1:N Book)"
+        },
+        "genre": {
+          "type": "string",
+          "description": "The genre of the book.",
+          "enum": [
+            "Novel",
+            "Drama",
+            "Finance",
+            "Fiction",
+            "Non-Fiction"
+          ]
         }
       },
       "required": [
@@ -64,7 +75,8 @@
         "title",
         "author",
         "uploadDate",
-        "userId"
+        "userId",
+        "genre"
       ]
     },
     "Chapter": {
@@ -449,5 +461,3 @@
     "reasoning": "The Firestore structure is designed to support user authentication, book uploads, AI-powered question generation, and progress tracking, while prioritizing security and scalability. It uses path-based ownership for private user data and denormalization to ensure authorization independence. This structure adheres to the core design principles by avoiding hierarchical authorization dependencies and enabling secure list operations. The structure uses naming conventions for authorization fields (`userId`) and descriptive wildcards (`{bookId}`, `{chapterId}`).\n\n**Authorization Independence:** User-owned data is stored under `/users/{userId}` to ensure that only the authenticated user can access their own books, progress, and related data. The `userId` field is denormalized into the `Book`, `UserProgress` collections to avoid `get()` calls in the security rules.\n\n**Structural Segregation:** Each entity is stored in its own collection, ensuring a homogeneous security posture. User-specific data is segregated under the `/users/{userId}` path.\n\n**Access Modeling:** Path-based ownership is used for user-owned data (e.g., `/users/{userId}/books/{bookId}`).\n\n**QAPs (Rules are not Filters):** Secure list operations are supported through path-based ownership. Only the authenticated user can list their own books or progress records. Global roles are not used in this design, as authorization is based on ownership."
   }
 }
-
-    

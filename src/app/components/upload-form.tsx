@@ -36,6 +36,7 @@ const formSchema = z.object({
     message: 'Author must be at least 2 characters.',
   }),
   coverImage: z.string().min(1, { message: 'Please select a cover image.' }),
+  genre: z.string().min(1, { message: 'Please select a genre.' }),
   bookFile: z
     .any()
     .refine((files) => typeof window === 'undefined' || files instanceof FileList, 'Must be a FileList.')
@@ -53,6 +54,7 @@ export function UploadForm() {
       title: '',
       author: '',
       coverImage: '',
+      genre: '',
       bookFile: undefined,
     },
   });
@@ -82,6 +84,7 @@ export function UploadForm() {
         title: values.title,
         author: values.author,
         coverImage: values.coverImage,
+        genre: values.genre,
         bookText: bookText,
       });
 
@@ -148,6 +151,30 @@ export function UploadForm() {
                             {image.description}
                         </SelectItem>
                     ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="genre"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Genre</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a genre" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                    <SelectItem value="Novel">Novel</SelectItem>
+                    <SelectItem value="Drama">Drama</SelectItem>
+                    <SelectItem value="Finance">Finance</SelectItem>
+                    <SelectItem value="Fiction">Fiction</SelectItem>
+                    <SelectItem value="Non-Fiction">Non-Fiction</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

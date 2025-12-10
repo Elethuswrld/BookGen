@@ -8,6 +8,7 @@ export interface Book {
   chapters: Chapter[];
   userId: string;
   uploadDate: Timestamp;
+  genre: string;
 }
 
 export interface Chapter {

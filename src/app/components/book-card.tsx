@@ -3,6 +3,7 @@ import Image from 'next/image';
 import type { Book } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Badge } from '@/components/ui/badge';
 
 interface BookCardProps {
   book: Book;
@@ -34,6 +35,9 @@ export function BookCard({ book }: BookCardProps) {
           <div className="p-4 flex-1 flex flex-col">
             <h3 className="font-bold font-headline text-lg leading-tight group-hover:text-primary-foreground/80">{book.title}</h3>
             <p className="text-sm text-muted-foreground mt-1">{book.author}</p>
+            <div className="mt-2">
+                <Badge variant="secondary">{book.genre}</Badge>
+            </div>
           </div>
         </CardContent>
       </Card>
