@@ -12,7 +12,7 @@ export function BookCard({ book }: BookCardProps) {
   const coverImage = PlaceHolderImages.find(img => img.id === book.coverImage);
 
   return (
-    <Link href={`/books/${book.id}/${book.chapters[0].id}`}>
+    <Link href={`/books/${book.id}/read`}>
       <Card className="overflow-hidden h-full group transition-all hover:shadow-lg hover:-translate-y-1">
         <CardContent className="p-0 flex flex-col h-full">
           <div className="relative w-full aspect-[2/3]">
