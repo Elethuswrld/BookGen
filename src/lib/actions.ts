@@ -13,7 +13,10 @@ import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/fire
 import { initializeFirebase } from '@/firebase';
 import { getAuth } from 'firebase/auth';
 
-const { firestore } = initializeFirebase();
+// This function will be called within each action to get the necessary services.
+function getFirebaseServices() {
+    return initializeFirebase();
+}
 
 export async function generateQuestionsAction(
   chapterText: string
@@ -55,7 +58,7 @@ interface UploadBookPayload {
 }
 
 export async function uploadBookAction(payload: UploadBookPayload) {
-    const auth = getAuth();
+    const { auth, firestore } = getFirebaseServices();
     const userId = auth.currentUser?.uid;
     if (!userId) {
         throw new Error("You must be logged in to upload a book.");
