@@ -260,7 +260,7 @@
     "providers": [
       "password",
       "anonymous",
-      "google"
+      "google.com"
     ]
   },
   "firestore": {
