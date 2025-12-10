@@ -183,6 +183,30 @@
         "quizScores"
       ]
     },
+    "Profile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Profile",
+      "type": "object",
+      "description": "Represents a user's profile information and statistics.",
+      "properties": {
+        "user": {
+          "$ref": "#/backend/entities/User"
+        },
+        "books": {
+          "type": "array",
+          "items": {
+            "$ref": "#/backend/entities/Book"
+          }
+        },
+        "progresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/backend/entities/UserProgress"
+          }
+        }
+      },
+      "required": ["user", "books", "progresses"]
+    },
     "ChapterSummary": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ChapterSummary",

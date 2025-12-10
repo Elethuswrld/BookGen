@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Moon, Sun, LogOut, Loader2 } from 'lucide-react';
+import { Moon, Sun, LogOut, Loader2, User as UserIconLucide } from 'lucide-react';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -79,6 +79,11 @@ function UserAvatar() {
             <p className="font-medium">{user.displayName || 'Guest User'}</p>
             <p className="text-xs text-muted-foreground">{user.email || 'No email provided'}</p>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push('/profile')} className="cursor-pointer">
+            <UserIconLucide className="mr-2 h-4 w-4" />
+            <span>My Profile</span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
           <LogOut className="mr-2 h-4 w-4" />
