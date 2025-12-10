@@ -4,8 +4,8 @@ import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, BrainCircuit, NotebookText } from "lucide-react";
-import { useUser, useDoc, useMemoFirebase, useCollection } from "@/firebase";
-import { doc, setDoc, query, where, collection, limit, addDoc } from 'firebase/firestore';
+import { useUser, useDoc, useMemoFirebase, useCollection, setDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
+import { doc, query, where, collection, limit } from 'firebase/firestore';
 import { useFirestore } from "@/firebase";
 import type { Book, Chapter, ChapterSummary, UserProgress } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +14,6 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { setDocumentNonBlocking } from "@/firebase";
 
 function getChapter(book: Book | null, chapterId: number) {
     if (!book) return null;
@@ -79,26 +78,27 @@ export default function ChapterPage() {
   const isLoading = isBookLoading || isSummaryLoading || isProgressLoading;
 
   useEffect(() => {
-    if (!user || !firestore || isProgressLoading || !bookId || !chapterId) {
+    if (!user || !firestore || isProgressLoading || !bookId || !chapterId || !progressData) {
       return;
     }
 
-    const updateProgress = async () => {
-      const newProgress: Omit<UserProgress, 'id'> = {
-        userId: user.uid,
-        bookId: bookId,
-        lastChapterCompleted: chapterId,
-        quizScores: progressData?.[0]?.quizScores || []
-      };
-
+    const updateProgress = () => {
       if (progressData && progressData.length > 0) {
-        // Update existing progress
-        const progressDocRef = doc(firestore, `users/${user.uid}/progress`, progressData[0].id);
-        setDocumentNonBlocking(progressDocRef, { lastChapterCompleted: chapterId }, { merge: true });
+        // Update existing progress if the chapter is different
+        if (progressData[0].lastChapterCompleted !== chapterId) {
+            const progressDocRef = doc(firestore, `users/${user.uid}/progress`, progressData[0].id);
+            setDocumentNonBlocking(progressDocRef, { lastChapterCompleted: chapterId }, { merge: true });
+        }
       } else {
         // Create new progress doc
+        const newProgress: Omit<UserProgress, 'id'> = {
+            userId: user.uid,
+            bookId: bookId,
+            lastChapterCompleted: chapterId,
+            quizScores: []
+          };
         const progressColRef = collection(firestore, `users/${user.uid}/progress`);
-        await addDoc(progressColRef, newProgress);
+        addDocumentNonBlocking(progressColRef, newProgress);
       }
     };
     
@@ -136,15 +136,15 @@ export default function ChapterPage() {
   }
 
   const handleGenerateSummary = async () => {
-    if (!chapter || !summaryRef) return;
+    if (!chapter || !summaryRef || !user) return;
     setIsGeneratingSummary(true);
     try {
-      const { summary } = await generateSummaryAction(chapter.content);
+      const { summary: summaryText } = await generateSummaryAction(chapter.content);
       const summaryData: Omit<ChapterSummary, 'id'> = {
-        summary: summary,
+        summary: summaryText,
         chapterId: chapter.id,
         bookId: book.id,
-        userId: user!.uid,
+        userId: user.uid,
       };
       setDocumentNonBlocking(summaryRef, summaryData, { merge: true });
       toast({
