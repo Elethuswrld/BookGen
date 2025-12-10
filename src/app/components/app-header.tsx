@@ -18,6 +18,22 @@ import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
+function ThemeToggle() {
+    const { setTheme, theme } = useTheme();
+  
+    return (
+      <Button 
+        variant="ghost" 
+        size="icon" 
+        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        aria-label="Toggle theme"
+      >
+        <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+        <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+      </Button>
+    );
+  }
+
 function UserAvatar() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -25,8 +41,10 @@ function UserAvatar() {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
-      router.push('/login');
+      if (auth) {
+        await signOut(auth);
+        router.push('/login');
+      }
     } catch (error) {
       console.error('Error signing out:', error);
     }
@@ -58,11 +76,9 @@ function UserAvatar() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
-            <p className="font-medium">{user.displayName}</p>
-            <p className="text-xs text-muted-foreground">{user.email}</p>
+            <p className="font-medium">{user.displayName || 'Guest User'}</p>
+            <p className="text-xs text-muted-foreground">{user.email || 'No email provided'}</p>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <ThemeToggle />
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
           <LogOut className="mr-2 h-4 w-4" />
@@ -73,21 +89,6 @@ function UserAvatar() {
   );
 }
 
-function ThemeToggle() {
-    const { setTheme, theme } = useTheme();
-  
-    return (
-      <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="cursor-pointer">
-        {theme === 'dark' ? (
-          <Sun className="mr-2 h-4 w-4" />
-        ) : (
-          <Moon className="mr-2 h-4 w-4" />
-        )}
-        <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-      </DropdownMenuItem>
-    );
-  }
-
 export function AppHeader() {
   return (
     <header className="border-b bg-card">
@@ -96,10 +97,13 @@ export function AppHeader() {
           <Link href="/" className="flex items-center gap-2">
             <Logo />
             <span className="text-xl font-bold font-headline tracking-tight">
-              BookGen
+              ChapterClarity
             </span>
           </Link>
-          <UserAvatar />
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <UserAvatar />
+          </div>
         </div>
       </div>
     </header>
