@@ -176,12 +176,12 @@ export function UploadForm() {
           name="bookFile"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Book File (.txt, .doc, .pdf)</FormLabel>
+              <FormLabel>Book File (.txt, .doc, .docx, .pdf)</FormLabel>
               <FormControl>
-                <Input type="file" accept=".txt,.doc,.pdf,.docx" {...fileRef} />
+                <Input type="file" accept=".txt,.doc,.docx,.pdf" {...fileRef} />
               </FormControl>
               <FormDescription>
-                Upload the full text of your book as a single .txt, .doc, or .pdf file.
+                Upload the full text of your book as a single .txt, .doc, .docx, or .pdf file.
               </FormDescription>
               <FormMessage />
             </FormItem>

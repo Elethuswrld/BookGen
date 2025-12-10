@@ -95,7 +95,7 @@ export async function uploadBookAction(payload: UploadBookPayload | FormData) {
                 const result = await mammoth.extractRawText({ buffer: fileBuffer });
                 bookText = result.value;
             } catch (e) {
-                throw new Error("Unsupported file type. Please upload a .txt, .doc, or .pdf file.");
+                throw new Error("Unsupported file type. Please upload a .txt, .docx, or .pdf file.");
             }
         }
     } else {
