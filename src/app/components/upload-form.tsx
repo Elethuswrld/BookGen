@@ -1,0 +1,181 @@
+'use client';
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  FormDescription,
+} from '@/components/ui/form';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+  } from "@/components/ui/select"
+import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { uploadBookAction } from '@/lib/actions';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+
+const formSchema = z.object({
+  title: z.string().min(2, {
+    message: 'Title must be at least 2 characters.',
+  }),
+  author: z.string().min(2, {
+    message: 'Author must be at least 2 characters.',
+  }),
+  coverImage: z.string().min(1, { message: 'Please select a cover image.' }),
+  bookFile: z
+    .instanceof(FileList)
+    .refine((files) => files?.length === 1, 'Book file is required.'),
+});
+
+export function UploadForm() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: '',
+      author: '',
+      coverImage: '',
+      bookFile: undefined,
+    },
+  });
+
+  const fileRef = form.register('bookFile');
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    try {
+      const file = values.bookFile[0];
+      if (!file) {
+        throw new Error("File not found.");
+      }
+      if (file.type !== 'text/plain') {
+        toast({
+            title: "Invalid File Type",
+            description: "Please upload a .txt file.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+      
+      const bookText = await file.text();
+
+      await uploadBookAction({
+        title: values.title,
+        author: values.author,
+        coverImage: values.coverImage,
+        bookText: bookText,
+      });
+
+      toast({
+        title: 'Book Uploaded!',
+        description: `${values.title} is now in your library.`,
+      });
+      router.push('/');
+    } catch (error) {
+      console.error('Failed to upload book:', error);
+      toast({
+        title: 'Upload Failed',
+        description: 'Could not upload the book. The AI may have had trouble splitting it into chapters. Please check the file and try again.',
+        variant: 'destructive',
+      });
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <FormField
+          control={form.control}
+          name="title"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Title</FormLabel>
+              <FormControl>
+                <Input placeholder="Pride and Prejudice" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="author"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Author</FormLabel>
+              <FormControl>
+                <Input placeholder="Jane Austen" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="coverImage"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Cover Image</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a cover style" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                    {PlaceHolderImages.map((image) => (
+                        <SelectItem key={image.id} value={image.id}>
+                            {image.description}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="bookFile"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Book File (.txt)</FormLabel>
+              <FormControl>
+                <Input type="file" accept=".txt" {...fileRef} />
+              </FormControl>
+              <FormDescription>
+                Upload the full text of your book as a single .txt file.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="flex justify-end">
+            <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSubmitting ? 'Processing...' : 'Upload Book'}
+            </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}

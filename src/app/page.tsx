@@ -9,6 +9,7 @@ import { collection, query, orderBy } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Book } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
 
 function BookGrid({ books, isLoading }: { books: Book[] | null, isLoading: boolean }) {
   if (isLoading) {
@@ -30,6 +31,12 @@ function BookGrid({ books, isLoading }: { books: Book[] | null, isLoading: boole
       <div className="text-center py-20 border-2 border-dashed rounded-lg">
         <h2 className="text-xl font-semibold text-muted-foreground">Your library is empty.</h2>
         <p className="text-muted-foreground mt-2">Upload a book to get started.</p>
+        <Link href="/upload" className="mt-4 inline-block">
+            <Button>
+                <Upload className="mr-2 h-4 w-4" />
+                Upload Your First Book
+            </Button>
+        </Link>
       </div>
     );
   }
@@ -64,10 +71,12 @@ export default function LibraryPage() {
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold font-headline">My Library</h1>
-          <Button variant="outline" disabled={isUserLoading || !user}>
-            <Upload className="mr-2 h-4 w-4" />
-            Upload Book
-          </Button>
+          <Link href="/upload">
+            <Button variant="outline" disabled={isUserLoading || !user}>
+              <Upload className="mr-2 h-4 w-4" />
+              Upload Book
+            </Button>
+          </Link>
         </div>
         
         <BookGrid books={books} isLoading={isUserLoading || areBooksLoading} />
