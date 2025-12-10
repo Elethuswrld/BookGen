@@ -28,7 +28,7 @@ import { useRouter } from 'next/navigation';
 import { uploadBookAction } from '@/lib/actions';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import mammoth from 'mammoth';
-import * as pdf from 'pdf-parse';
+import pdf from 'pdf-parse';
 
 const formSchema = z.object({
   title: z.string().min(2, {
@@ -187,7 +187,7 @@ export function UploadForm() {
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a genre" />
-                  </SelectTrigger>
+                  </Trigger>
                 </FormControl>
                 <SelectContent>
                     <SelectItem value="Novel">Novel</SelectItem>
