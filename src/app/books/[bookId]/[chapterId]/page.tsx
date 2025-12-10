@@ -171,11 +171,10 @@ export default function ChapterPage() {
       <article className="prose dark:prose-invert lg:prose-xl max-w-none prose-h1:font-headline">
         <h1 className="mb-8">{chapter.title}</h1>
         <div
-          className="space-y-6"
-          dangerouslySetInnerHTML={{
-            __html: chapter.content.replace(/\n/g, "<br />"),
-          }}
-        />
+          className="space-y-6 whitespace-pre-wrap"
+        >
+          {chapter.content}
+        </div>
       </article>
 
       {summary && <ChapterSummaryDisplay summary={summary} />}
