@@ -3,7 +3,6 @@
 import { generateChapterQuestions } from "@/ai/flows/generate-chapter-questions";
 import { evaluateUserAnswers } from "@/ai/flows/evaluate-user-answers";
 import { highlightRelatedText } from "@/ai/flows/highlight-related-text";
-import { splitTextIntoChapters } from "@/ai/flows/split-text-into-chapters";
 import { generateChapterSummary } from "@/ai/flows/generate-chapter-summary";
 import { analyzeCharacter } from "@/ai/flows/analyze-character";
 import { exploreThemes } from "@/ai/flows/explore-themes";
@@ -60,12 +59,12 @@ export async function uploadBookAction(payload: UploadBookPayload) {
         throw new Error("You must be logged in to upload a book.");
     }
     
-    // 1. Split text into chapters using AI
-    const { chapters } = await splitTextIntoChapters({ bookText: payload.bookText });
-
-    if (!chapters || chapters.length === 0) {
-        throw new Error("AI failed to split the book into chapters.");
-    }
+    // Create a single chapter with the full book text
+    const chapters = [{
+      id: 1,
+      title: "Full Text",
+      content: payload.bookText,
+    }];
 
     // 2. Prepare the book data for Firestore
     const newBook: Omit<Book, 'id' | 'uploadDate'> & { uploadDate: Timestamp } = {
@@ -73,7 +72,7 @@ export async function uploadBookAction(payload: UploadBookPayload) {
         author: payload.author,
         coverImage: payload.coverImage,
         genre: payload.genre,
-        chapters: chapters.map(c => ({...c, content: c.content || ''})),
+        chapters: chapters,
         userId: userId,
         uploadDate: Timestamp.now(),
     };
