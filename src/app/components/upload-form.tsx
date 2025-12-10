@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { uploadBookAction } from '@/lib/actions';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useAuth } from '@/firebase';
 
 const formSchema = z.object({
   title: z.string().min(2, {
@@ -48,6 +49,7 @@ export function UploadForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const auth = useAuth();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -65,6 +67,10 @@ export function UploadForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
+      if (!auth?.currentUser) {
+        throw new Error("You must be logged in to upload a book.");
+      }
+
       const file = values.bookFile[0];
       if (!file) {
         throw new Error("File not found.");
@@ -77,18 +83,19 @@ export function UploadForm() {
       formData.append('genre', values.genre);
       formData.append('bookFile', file);
 
-      await uploadBookAction(formData);
+      const token = await auth.currentUser.getIdToken();
+      await uploadBookAction(formData, token);
 
       toast({
         title: 'Book Uploaded!',
         description: `${values.title} is now in your library.`,
       });
       router.push('/');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to upload book:', error);
       toast({
         title: 'Upload Failed',
-        description: 'Could not upload the book. Please check the file and try again.',
+        description: error.message || 'Could not upload the book. Please check the file and try again.',
         variant: 'destructive',
       });
     } finally {

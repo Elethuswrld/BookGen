@@ -70,13 +70,16 @@ async function getFileText(file: {
     }
 }
 
-export async function uploadBookAction(formData: FormData) {
+export async function uploadBookAction(formData: FormData, token: string) {
     const { auth, firestore } = await getFirebaseAdminServices();
-    
-    const userId = auth.currentUser?.uid;
-    if (!userId) {
-        throw new Error("You must be logged in to upload a book.");
+
+    if (!token) {
+        throw new Error("Missing auth token.");
     }
+    
+    // Verify the auth token using Firebase Admin
+    const decoded = await auth.verifyIdToken(token);
+    const userId = decoded.uid;
     
     const title = formData.get('title') as string;
     const author = formData.get('author') as string;
