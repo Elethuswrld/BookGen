@@ -27,6 +27,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { uploadBookAction } from '@/lib/actions';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import mammoth from 'mammoth';
+import * as pdf from 'pdf-parse';
 
 const formSchema = z.object({
   title: z.string().min(2, {
@@ -42,6 +44,28 @@ const formSchema = z.object({
     .refine((files) => typeof window === 'undefined' || files instanceof FileList, 'Must be a FileList.')
     .refine((files) => files?.length === 1, 'Book file is required.'),
 });
+
+async function getFileText(file: File) {
+    const fileBuffer = await file.arrayBuffer();
+    if (file.type === 'application/pdf') {
+        const data = await pdf(Buffer.from(fileBuffer));
+        return data.text;
+    } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        const result = await mammoth.extractRawText({ arrayBuffer: fileBuffer });
+        return result.value;
+    } else if (file.type === 'text/plain') {
+        return new TextDecoder().decode(fileBuffer);
+    } else {
+        // Fallback for other doc types like .doc
+        try {
+            const result = await mammoth.extractRawText({ arrayBuffer: fileBuffer });
+            return result.value;
+        } catch (e) {
+            throw new Error("Unsupported file type. Please upload a .txt, .docx, or .pdf file.");
+        }
+    }
+}
+
 
 export function UploadForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -69,14 +93,19 @@ export function UploadForm() {
         throw new Error("File not found.");
       }
 
-      const formData = new FormData();
-      formData.append('title', values.title);
-      formData.append('author', values.author);
-      formData.append('coverImage', values.coverImage);
-      formData.append('genre', values.genre);
-      formData.append('bookFile', file);
+      const bookText = await getFileText(file);
 
-      await uploadBookAction(formData);
+      if (!bookText) {
+        throw new Error("Could not extract text from the file.");
+      }
+
+      await uploadBookAction({
+        title: values.title,
+        author: values.author,
+        coverImage: values.coverImage,
+        genre: values.genre,
+        bookText: bookText
+      });
 
       toast({
         title: 'Book Uploaded!',
@@ -90,6 +119,7 @@ export function UploadForm() {
         description: 'Could not upload the book. The AI may have had trouble splitting it into chapters. Please check the file and try again.',
         variant: 'destructive',
       });
+    } finally {
       setIsSubmitting(false);
     }
   }
