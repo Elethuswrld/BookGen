@@ -8,12 +8,11 @@ import { generateChapterSummary } from "@/ai/flows/generate-chapter-summary";
 import { analyzeCharacter } from "@/ai/flows/analyze-character";
 import { exploreThemes } from "@/ai/flows/explore-themes";
 
-import type { Question, EvaluationResult } from "@/types";
+import type { Question, EvaluationResult, Book } from "@/types";
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase';
+import { getAuth } from 'firebase/auth';
 
-// Initialize Firebase Admin for server-side operations
-// Note: In a real app, you'd initialize this once.
 const { firestore } = initializeFirebase();
 
 export async function generateQuestionsAction(
@@ -55,7 +54,9 @@ interface UploadBookPayload {
     bookText: string;
 }
 
-export async function uploadBookAction(userId: string, payload: UploadBookPayload) {
+export async function uploadBookAction(payload: UploadBookPayload) {
+    const auth = getAuth();
+    const userId = auth.currentUser?.uid;
     if (!userId) {
         throw new Error("You must be logged in to upload a book.");
     }
@@ -68,11 +69,11 @@ export async function uploadBookAction(userId: string, payload: UploadBookPayloa
     }
 
     // 2. Prepare the book data for Firestore
-    const newBook = {
+    const newBook: Omit<Book, 'id'> = {
         title: payload.title,
         author: payload.author,
         coverImage: payload.coverImage,
-        chapters: chapters,
+        chapters: chapters.map(c => ({...c, content: c.content || ''})),
         userId: userId,
         uploadDate: serverTimestamp(),
     };
