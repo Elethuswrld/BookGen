@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL of the user's avatar image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "Book": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Book",
+      "type": "object",
+      "description": "Represents a book uploaded or selected by the user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Book entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the book."
+        },
+        "author": {
+          "type": "string",
+          "description": "The author of the book."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time the book was uploaded.",
+          "format": "date-time"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Book)"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "author",
+        "uploadDate",
+        "userId"
+      ]
+    },
+    "Chapter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Chapter",
+      "type": "object",
+      "description": "Represents a chapter or section of a book.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Chapter entity."
+        },
+        "bookId": {
+          "type": "string",
+          "description": "Reference to Book. (Relationship: Book 1:N Chapter)"
+        },
+        "chapterNumber": {
+          "type": "number",
+          "description": "The chapter number within the book."
+        },
+        "text": {
+          "type": "string",
+          "description": "The text content of the chapter."
+        }
+      },
+      "required": [
+        "id",
+        "bookId",
+        "chapterNumber",
+        "text"
+      ]
+    },
+    "QuizQuestion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "QuizQuestion",
+      "type": "object",
+      "description": "Represents a quiz question generated for a chapter.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the QuizQuestion entity."
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Reference to Chapter. (Relationship: Chapter 1:N QuizQuestion)"
+        },
+        "questionText": {
+          "type": "string",
+          "description": "The text of the quiz question."
+        },
+        "answer": {
+          "type": "string",
+          "description": "The correct answer to the question."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "An explanation of the correct answer."
+        }
+      },
+      "required": [
+        "id",
+        "chapterId",
+        "questionText",
+        "answer",
+        "explanation"
+      ]
+    },
+    "UserProgress": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProgress",
+      "type": "object",
+      "description": "Represents a user's progress on a specific book.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProgress entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UserProgress)"
+        },
+        "bookId": {
+          "type": "string",
+          "description": "Reference to Book. (Relationship: Book 1:N UserProgress)"
+        },
+        "lastChapterCompleted": {
+          "type": "number",
+          "description": "The number of the last chapter completed by the user."
+        },
+        "quizScores": {
+          "type": "array",
+          "description": "Array of quiz scores for each chapter.",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "bookId",
+        "lastChapterCompleted",
+        "quizScores"
+      ]
+    },
+    "ChapterSummary": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChapterSummary",
+      "type": "object",
+      "description": "Represents an AI-generated summary of a chapter.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChapterSummary entity."
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Reference to Chapter. (Relationship: Chapter 1:1 ChapterSummary)"
+        },
+        "summaryText": {
+          "type": "string",
+          "description": "The AI-generated summary of the chapter."
+        }
+      },
+      "required": [
+        "id",
+        "chapterId",
+        "summaryText"
+      ]
+    },
+    "CharacterAnalysis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CharacterAnalysis",
+      "type": "object",
+      "description": "Represents an AI-generated analysis of a character in a book.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CharacterAnalysis entity."
+        },
+        "bookId": {
+          "type": "string",
+          "description": "Reference to Book. (Relationship: Book 1:N CharacterAnalysis)"
+        },
+        "characterName": {
+          "type": "string",
+          "description": "The name of the character being analyzed."
+        },
+        "analysisText": {
+          "type": "string",
+          "description": "The AI-generated analysis of the character."
+        }
+      },
+      "required": [
+        "id",
+        "bookId",
+        "characterName",
+        "analysisText"
+      ]
+    },
+    "Theme": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Theme",
+      "type": "object",
+      "description": "Represents a theme in a book.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Theme entity."
+        },
+        "bookId": {
+          "type": "string",
+          "description": "Reference to Book. (Relationship: Book 1:N Theme)"
+        },
+        "themeName": {
+          "type": "string",
+          "description": "The name of the theme."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the theme."
+        }
+      },
+      "required": [
+        "id",
+        "bookId",
+        "themeName",
+        "description"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Only the authenticated user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}",
+        "definition": {
+          "entityName": "Book",
+          "schema": {
+            "$ref": "#/backend/entities/Book"
+          },
+          "description": "Stores books uploaded or selected by the user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}/chapters/{chapterId}",
+        "definition": {
+          "entityName": "Chapter",
+          "schema": {
+            "$ref": "#/backend/entities/Chapter"
+          },
+          "description": "Stores chapters of a book. The 'userId' is denormalized from the parent 'Book' document for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            },
+            {
+              "name": "chapterId",
+              "description": "The unique identifier of the chapter."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}/chapters/{chapterId}/quizQuestions/{quizQuestionId}",
+        "definition": {
+          "entityName": "QuizQuestion",
+          "schema": {
+            "$ref": "#/backend/entities/QuizQuestion"
+          },
+          "description": "Stores quiz questions for a chapter. The 'userId' is denormalized from the parent 'Book' document for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            },
+            {
+              "name": "chapterId",
+              "description": "The unique identifier of the chapter."
+            },
+            {
+              "name": "quizQuestionId",
+              "description": "The unique identifier of the quiz question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/progress/{progressId}",
+        "definition": {
+          "entityName": "UserProgress",
+          "schema": {
+            "$ref": "#/backend/entities/UserProgress"
+          },
+          "description": "Stores user progress on a specific book. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "progressId",
+              "description": "The unique identifier of the progress record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}/chapters/{chapterId}/summary",
+        "definition": {
+          "entityName": "ChapterSummary",
+          "schema": {
+            "$ref": "#/backend/entities/ChapterSummary"
+          },
+          "description": "Stores the AI-generated summary of a chapter. The 'userId' is denormalized from the parent 'Book' document for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            },
+            {
+              "name": "chapterId",
+              "description": "The unique identifier of the chapter."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}/characterAnalysis/{characterAnalysisId}",
+        "definition": {
+          "entityName": "CharacterAnalysis",
+          "schema": {
+            "$ref": "#/backend/entities/CharacterAnalysis"
+          },
+          "description": "Stores AI-generated character analysis for a book. The 'userId' is denormalized from the parent 'Book' document for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            },
+            {
+              "name": "characterAnalysisId",
+              "description": "The unique identifier of the character analysis."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/books/{bookId}/themes/{themeId}",
+        "definition": {
+          "entityName": "Theme",
+          "schema": {
+            "$ref": "#/backend/entities/Theme"
+          },
+          "description": "Stores themes for a book. The 'userId' is denormalized from the parent 'Book' document for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "bookId",
+              "description": "The unique identifier of the book."
+            },
+            {
+              "name": "themeId",
+              "description": "The unique identifier of the theme."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support user authentication, book uploads, AI-powered question generation, and progress tracking, while prioritizing security and scalability. It uses path-based ownership for private user data and denormalization to ensure authorization independence. This structure adheres to the core design principles by avoiding hierarchical authorization dependencies and enabling secure list operations. The structure uses naming conventions for authorization fields (`userId`) and descriptive wildcards (`{bookId}`, `{chapterId}`).\n\n**Authorization Independence:** User-owned data is stored under `/users/{userId}` to ensure that only the authenticated user can access their own books, progress, and related data. The `userId` field is denormalized into the `Book`, `UserProgress` collections to avoid `get()` calls in the security rules.\n\n**Structural Segregation:** Each entity is stored in its own collection, ensuring a homogeneous security posture. User-specific data is segregated under the `/users/{userId}` path.\n\n**Access Modeling:** Path-based ownership is used for user-owned data (e.g., `/users/{userId}/books/{bookId}`).\n\n**QAPs (Rules are not Filters):** Secure list operations are supported through path-based ownership. Only the authenticated user can list their own books or progress records. Global roles are not used in this design, as authorization is based on ownership."
+  }
+}
