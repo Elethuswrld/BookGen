@@ -1,28 +1,72 @@
-import { getChapter } from "@/lib/data";
-import { notFound } from "next/navigation";
+'use client';
+
+import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, BrainCircuit } from "lucide-react";
+import { useUser, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from 'firebase/firestore';
+import { useFirestore } from "@/firebase";
+import type { Book, Chapter } from '@/types';
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default async function ChapterPage({
-  params,
-}: {
-  params: { bookId: string; chapterId: string };
-}) {
+
+function getChapter(book: Book | null, chapterId: number) {
+    if (!book) return null;
+    const chapter = book.chapters.find((c) => c.id === chapterId);
+    if (!chapter) return null;
+    return chapter;
+}
+
+export default function ChapterPage() {
+  const params = useParams();
+  const bookId = params.bookId as string;
   const chapterId = Number(params.chapterId);
-  const data = await getChapter(params.bookId, chapterId);
 
-  if (!data) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const bookRef = useMemoFirebase(() => {
+    if (!user || !firestore || !bookId) return null;
+    return doc(firestore, `users/${user.uid}/books/${bookId}`);
+  }, [firestore, user, bookId]);
+
+  const { data: book, isLoading } = useDoc<Book>(bookRef);
+
+  if (isLoading) {
+    return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+             <Skeleton className="h-10 w-3/4 mb-8" />
+             <div className="space-y-4">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+                <br/>
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+             </div>
+        </div>
+    )
+  }
+
+  if (!book) {
+    notFound();
+  }
+  
+  const chapter = getChapter(book, chapterId);
+
+  if (!chapter) {
     notFound();
   }
 
-  const { book, chapter } = data;
   const prevChapter = book.chapters.find((c) => c.id === chapter.id - 1);
   const nextChapter = book.chapters.find((c) => c.id === chapter.id + 1);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <article className="prose lg:prose-xl max-w-none prose-h1:font-headline">
+      <article className="prose dark:prose-invert lg:prose-xl max-w-none prose-h1:font-headline">
         <h1 className="mb-8">{chapter.title}</h1>
         <div
           className="space-y-6"

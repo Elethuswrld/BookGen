@@ -1,9 +1,13 @@
+import { Timestamp } from "firebase/firestore";
+
 export interface Book {
   id: string;
   title: string;
   author: string;
   coverImage: string;
   chapters: Chapter[];
+  userId: string;
+  uploadDate: Timestamp;
 }
 
 export interface Chapter {
