@@ -3,10 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useAuth, useUser } from '@/firebase';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Chrome } from 'lucide-react';
+import { User as UserIcon } from 'lucide-react';
 import { AppHeader } from '../components/app-header';
 
 export default function LoginPage() {
@@ -20,12 +20,11 @@ export default function LoginPage() {
     }
   }, [user, router]);
 
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
+  const handleAnonymousSignIn = async () => {
     try {
-      await signInWithPopup(auth, provider);
+      await signInAnonymously(auth);
     } catch (error) {
-      console.error('Error signing in with Google:', error);
+      console.error('Error signing in anonymously:', error);
     }
   };
 
@@ -47,9 +46,9 @@ export default function LoginPage() {
                     <CardDescription>Sign in to continue to your library</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                    <Button onClick={handleGoogleSignIn} variant="outline">
-                        <Chrome className="mr-2 h-4 w-4" />
-                        Sign in with Google
+                    <Button onClick={handleAnonymousSignIn}>
+                        <UserIcon className="mr-2 h-4 w-4" />
+                        Sign in as Guest
                     </Button>
                 </CardContent>
             </Card>
