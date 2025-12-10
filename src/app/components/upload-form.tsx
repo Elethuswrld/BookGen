@@ -68,25 +68,15 @@ export function UploadForm() {
       if (!file) {
         throw new Error("File not found.");
       }
-      if (file.type !== 'text/plain') {
-        toast({
-            title: "Invalid File Type",
-            description: "Please upload a .txt file.",
-            variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-      
-      const bookText = await file.text();
 
-      await uploadBookAction({
-        title: values.title,
-        author: values.author,
-        coverImage: values.coverImage,
-        genre: values.genre,
-        bookText: bookText,
-      });
+      const formData = new FormData();
+      formData.append('title', values.title);
+      formData.append('author', values.author);
+      formData.append('coverImage', values.coverImage);
+      formData.append('genre', values.genre);
+      formData.append('bookFile', file);
+
+      await uploadBookAction(formData);
 
       toast({
         title: 'Book Uploaded!',
@@ -186,12 +176,12 @@ export function UploadForm() {
           name="bookFile"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Book File (.txt)</FormLabel>
+              <FormLabel>Book File (.txt, .doc, .pdf)</FormLabel>
               <FormControl>
-                <Input type="file" accept=".txt" {...fileRef} />
+                <Input type="file" accept=".txt,.doc,.pdf,.docx" {...fileRef} />
               </FormControl>
               <FormDescription>
-                Upload the full text of your book as a single .txt file.
+                Upload the full text of your book as a single .txt, .doc, or .pdf file.
               </FormDescription>
               <FormMessage />
             </FormItem>
