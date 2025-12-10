@@ -8,6 +8,7 @@ import { doc } from 'firebase/firestore';
 import { useFirestore } from "@/firebase";
 import type { Book } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
+import { BookInsights } from "@/app/components/book-insights";
 
 export default function BookLayout({
   children,
@@ -63,6 +64,7 @@ export default function BookLayout({
       <div className="flex-1 flex">
         <aside className="w-80 border-r bg-card hidden md:block">
             <ChapterList book={book} />
+            <BookInsights book={book} />
         </aside>
         <main className="flex-1 bg-background">
           {children}

@@ -4,14 +4,17 @@ import { generateChapterQuestions } from "@/ai/flows/generate-chapter-questions"
 import { evaluateUserAnswers } from "@/ai/flows/evaluate-user-answers";
 import { highlightRelatedText } from "@/ai/flows/highlight-related-text";
 import { splitTextIntoChapters } from "@/ai/flows/split-text-into-chapters";
-import type { Question, EvaluationResult, Chapter } from "@/types";
+import { generateChapterSummary } from "@/ai/flows/generate-chapter-summary";
+import { analyzeCharacter } from "@/ai/flows/analyze-character";
+import { exploreThemes } from "@/ai/flows/explore-themes";
+
+import type { Question, EvaluationResult } from "@/types";
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
 import { initializeFirebase } from '@/firebase';
 
 // Initialize Firebase Admin for server-side operations
 // Note: In a real app, you'd initialize this once.
-const { firestore, auth: serverAuth } = initializeFirebase();
+const { firestore } = initializeFirebase();
 
 export async function generateQuestionsAction(
   chapterText: string
@@ -52,18 +55,7 @@ interface UploadBookPayload {
     bookText: string;
 }
 
-export async function uploadBookAction(payload: UploadBookPayload) {
-    // This is a server action, so we need to get the current user differently
-    // For now, we'll assume a user is logged in. In a real app, you'd get this from the session.
-    // The user ID 'user-placeholder' is used here. This should be replaced with
-    // the actual authenticated user's ID.
-    const { getAuth } = await import('firebase/auth');
-    const { initializeFirebase } = await import('@/firebase/config');
-    
-    // THIS IS A WORKAROUND FOR NEXTJS/GENKIT/FIREBASE SDK ISSUE
-    // In a server action the auth().currentUser is null.
-    // we need to find another way to get the user
-    const userId = "user-placeholder";
+export async function uploadBookAction(userId: string, payload: UploadBookPayload) {
     if (!userId) {
         throw new Error("You must be logged in to upload a book.");
     }
@@ -87,5 +79,21 @@ export async function uploadBookAction(payload: UploadBookPayload) {
 
     // 3. Save the book to Firestore
     const userBooksCollection = collection(firestore, `users/${userId}/books`);
-    await addDoc(userBooksCollection, newBook);
+    const docRef = await addDoc(userBooksCollection, newBook);
+    return docRef.id;
+}
+
+export async function generateSummaryAction(chapterText: string) {
+    const response = await generateChapterSummary({ chapterText });
+    return response;
+}
+
+export async function analyzeCharacterAction(bookText: string, characterName: string) {
+    const response = await analyzeCharacter({ bookText, characterName });
+    return response;
+}
+
+export async function exploreThemesAction(bookText: string) {
+    const response = await exploreThemes({ bookText });
+    return response;
 }

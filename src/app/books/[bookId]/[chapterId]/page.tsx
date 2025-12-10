@@ -3,19 +3,42 @@
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, BrainCircuit } from "lucide-react";
+import { ArrowLeft, ArrowRight, BrainCircuit, NotebookText } from "lucide-react";
 import { useUser, useDoc, useMemoFirebase } from "@/firebase";
-import { doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from "@/firebase";
-import type { Book, Chapter } from '@/types';
+import type { Book, Chapter, ChapterSummary } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
-
+import { generateSummaryAction } from "@/lib/actions";
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { setDocumentNonBlocking } from "@/firebase";
 
 function getChapter(book: Book | null, chapterId: number) {
     if (!book) return null;
     const chapter = book.chapters.find((c) => c.id === chapterId);
     if (!chapter) return null;
     return chapter;
+}
+
+function ChapterSummaryDisplay({ summary }: { summary: ChapterSummary | null }) {
+  if (!summary) return null;
+
+  return (
+    <Card className="mt-8 bg-primary/10 border-primary/30">
+      <CardHeader>
+        <CardTitle className="font-headline text-xl flex items-center gap-2">
+          <NotebookText className="h-5 w-5" />
+          Chapter Summary
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-primary-foreground/80">{summary.summary}</p>
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function ChapterPage() {
@@ -25,13 +48,24 @@ export default function ChapterPage() {
 
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
   const bookRef = useMemoFirebase(() => {
     if (!user || !firestore || !bookId) return null;
     return doc(firestore, `users/${user.uid}/books/${bookId}`);
   }, [firestore, user, bookId]);
 
-  const { data: book, isLoading } = useDoc<Book>(bookRef);
+  const summaryRef = useMemoFirebase(() => {
+    if (!user || !firestore || !bookId || !chapterId) return null;
+    return doc(firestore, `users/${user.uid}/books/${bookId}/chapters/${chapterId}/summary`);
+  }, [firestore, user, bookId, chapterId]);
+
+  const { data: book, isLoading: isBookLoading } = useDoc<Book>(bookRef);
+  const { data: summary, isLoading: isSummaryLoading } = useDoc<ChapterSummary>(summaryRef);
+
+  const isLoading = isBookLoading || isSummaryLoading;
 
   if (isLoading) {
     return (
@@ -61,6 +95,34 @@ export default function ChapterPage() {
     notFound();
   }
 
+  const handleGenerateSummary = async () => {
+    if (!chapter || !summaryRef) return;
+    setIsGeneratingSummary(true);
+    try {
+      const { summary } = await generateSummaryAction(chapter.content);
+      const summaryData: Omit<ChapterSummary, 'id'> = {
+        summary: summary,
+        chapterId: chapter.id,
+        bookId: book.id,
+        userId: user!.uid,
+      };
+      setDocumentNonBlocking(summaryRef, summaryData, { merge: true });
+      toast({
+        title: "Summary Generated!",
+        description: "The AI-powered summary for this chapter is ready.",
+      });
+    } catch (error) {
+      console.error("Failed to generate summary:", error);
+      toast({
+        title: "Error",
+        description: "Could not generate a summary. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
+
   const prevChapter = book.chapters.find((c) => c.id === chapter.id - 1);
   const nextChapter = book.chapters.find((c) => c.id === chapter.id + 1);
 
@@ -76,13 +138,32 @@ export default function ChapterPage() {
         />
       </article>
 
+      {summary && <ChapterSummaryDisplay summary={summary} />}
+
       <div className="mt-16 flex flex-col items-center gap-6">
-        <Link href={`/books/${book.id}/${chapter.id}/quiz`}>
-          <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/80">
-            <BrainCircuit className="mr-2 h-5 w-5" />
-            Test Your Knowledge
-          </Button>
-        </Link>
+        <div className="flex gap-4">
+          {!summary && (
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={handleGenerateSummary}
+                disabled={isGeneratingSummary}
+              >
+                {isGeneratingSummary ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  <NotebookText className="mr-2 h-5 w-5" />
+                )}
+                {isGeneratingSummary ? "Generating..." : "Generate Summary"}
+              </Button>
+          )}
+          <Link href={`/books/${book.id}/${chapter.id}/quiz`}>
+            <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/80">
+              <BrainCircuit className="mr-2 h-5 w-5" />
+              Test Your Knowledge
+            </Button>
+          </Link>
+        </div>
         <div className="flex justify-between w-full max-w-sm">
           {prevChapter ? (
             <Link href={`/books/${book.id}/${prevChapter.id}`}>

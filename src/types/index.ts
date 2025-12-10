@@ -31,3 +31,27 @@ export interface EvaluationResult {
   feedback: string;
   relatedContext: string;
 }
+
+export interface ChapterSummary {
+    id: string;
+    summary: string;
+    chapterId: number;
+    bookId: string;
+    userId: string;
+}
+
+export interface CharacterAnalysis {
+    id: string;
+    characterName: string;
+    analysisText: string;
+    bookId: string;
+    userId: string;
+}
+
+export interface Theme {
+    id: string;
+    themeName: string;
+    description: string;
+    bookId: string;
+    userId: string;
+}
