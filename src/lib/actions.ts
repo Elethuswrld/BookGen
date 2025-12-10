@@ -11,14 +11,8 @@ import mammoth from 'mammoth';
 import * as pdf from 'pdf-parse';
 
 import type { Question, EvaluationResult, Book } from "@/types";
-import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
-import { getAuth } from 'firebase/auth';
-
-// This function will be called within each action to get the necessary services.
-function getFirebaseServices() {
-    return initializeFirebase();
-}
+import { getFirebaseAdminServices } from '@/firebase/admin';
+import { Timestamp } from 'firebase-admin/firestore';
 
 export async function generateQuestionsAction(
   chapterText: string
@@ -61,8 +55,11 @@ interface UploadBookPayload {
 }
 
 export async function uploadBookAction(payload: UploadBookPayload | FormData) {
-    const { auth, firestore } = getFirebaseServices();
-    const userId = auth.currentUser?.uid;
+    const { auth, firestore } = getFirebaseAdminServices();
+    
+    const user = await auth.getUser(auth.app.options.auth?.uid || '');
+
+    const userId = user?.uid;
     if (!userId) {
         throw new Error("You must be logged in to upload a book.");
     }
@@ -119,19 +116,19 @@ export async function uploadBookAction(payload: UploadBookPayload | FormData) {
     }
 
     // 2. Prepare the book data for Firestore
-    const newBook: Omit<Book, 'id'> = {
+    const newBook: Omit<Book, 'id' | 'uploadDate'> & { uploadDate: Timestamp } = {
         title: title,
         author: author,
         coverImage: coverImage,
         genre: genre,
         chapters: chapters.map(c => ({...c, content: c.content || ''})),
         userId: userId,
-        uploadDate: serverTimestamp(),
+        uploadDate: Timestamp.now(),
     };
 
     // 3. Save the book to Firestore
-    const userBooksCollection = collection(firestore, `users/${userId}/books`);
-    const docRef = await addDoc(userBooksCollection, newBook);
+    const userBooksCollection = firestore.collection(`users/${userId}/books`);
+    const docRef = await userBooksCollection.add(newBook);
     return docRef.id;
 }
 
