@@ -70,112 +70,46 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
-    }
 
-    /**
-     * @description   Manages books uploaded by a user.
-     * @path          /users/{userId}/books/{bookId}
-     * @allow         (create, get, list, update, delete) The owner can manage all aspects of their own books.
-     * @deny          (get, list, create, update, delete) A user cannot access another user's books.
-     * @principle     Enforces document ownership within a user's data tree and validates relational integrity.
-     */
-    match /users/{userId}/books/{bookId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
+      /**
+       * @description   Manages books uploaded by a user.
+       * @path          /users/{userId}/books/{bookId}
+       * @allow         (create, get, list, update, delete) The owner can manage all aspects of their own books.
+       * @deny          (get, list, create, update, delete) A user cannot access another user's books.
+       * @principle     Enforces document ownership within a user's data tree and validates relational integrity.
+       */
+      match /books/{bookId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
 
-    /**
-     * @description   Manages the chapters of a user's book.
-     * @path          /users/{userId}/books/{bookId}/chapters/{chapterId}
-     * @allow         (create, get, list, update, delete) The owner of the parent book can manage its chapters.
-     * @deny          (get, list, create, update, delete) A user cannot access chapters in another user's book.
-     * @principle     Inherits ownership from the path, securing all nested data under the user's root.
-     */
-    match /users/{userId}/books/{bookId}/chapters/{chapterId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
+        /**
+         * @description   Recursively matches all subcollections under a book (chapters, summaries, etc.).
+         * @path          /users/{userId}/books/{bookId}/{document=**}
+         * @allow         (create, get, list, update, delete) The owner of the parent book can manage all nested documents.
+         * @principle     Inherits ownership from the path, securing all nested data under the user's root.
+         */
+        match /{document=**} {
+          allow read, write: if isOwner(userId);
+        }
+      }
 
-    /**
-     * @description   Manages AI-generated quiz questions for a chapter.
-     * @path          /users/{userId}/books/{bookId}/chapters/{chapterId}/quizQuestions/{quizQuestionId}
-     * @allow         (create, get, list, update, delete) The owner of the book can manage its quiz questions.
-     * @deny          (get, list, create, update, delete) A user cannot access quiz questions from another user's book.
-     * @principle     Inherits ownership from the path, securing all nested data under the user's root.
-     */
-    match /users/{userId}/books/{bookId}/chapters/{chapterId}/quizQuestions/{quizQuestionId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description   Manages the AI-generated summary for a single chapter. This is a singleton document.
-     * @path          /users/{userId}/books/{bookId}/chapters/{chapterId}/summary
-     * @allow         (create, get, update, delete) The owner of the book can manage the chapter summary.
-     * @deny          (list) This is a specific document, not a collection, so listing is disallowed.
-     * @deny          (get, create, update, delete) A user cannot access a summary from another user's book.
-     * @principle     Inherits ownership from the path for a specific, non-collection document.
-     */
-    match /users/{userId}/books/{bookId}/chapters/{chapterId}/summary {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description   Manages AI-generated character analysis for a book.
-     * @path          /users/{userId}/books/{bookId}/characterAnalysis/{characterAnalysisId}
-     * @allow         (create, get, list, update, delete) The owner of the book can manage character analyses.
-     * @deny          (get, list, create, update, delete) A user cannot access analyses from another user's book.
-     * @principle     Inherits ownership from the path, securing all nested data under the user's root.
-     */
-    match /users/{userId}/books/{bookId}/characterAnalysis/{characterAnalysisId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description   Manages themes for a book.
-     * @path          /users/{userId}/books/{bookId}/themes/{themeId}
-     * @allow         (create, get, list, update, delete) The owner of the book can manage its themes.
-     * @deny          (get, list, create, update, delete) A user cannot access themes from another user's book.
-     * @principle     Inherits ownership from the path, securing all nested data under the user's root.
-     */
-    match /users/{userId}/books/{bookId}/themes/{themeId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description   Manages a user's reading progress and quiz scores for books.
-     * @path          /users/{userId}/progress/{progressId}
-     * @allow         (create, get, list, update, delete) The owner can manage their own progress records.
-     * @deny          (get, list, create, update, delete) A user cannot access another user's progress.
-     * @principle     Enforces document ownership and validates relational integrity via denormalized userId.
-     */
-    match /users/{userId}/progress/{progressId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      /**
+       * @description   Manages a user's reading progress and quiz scores for books.
+       * @path          /users/{userId}/progress/{progressId}
+       * @allow         (create, get, list, update, delete) The owner can manage their own progress records.
+       * @deny          (get, list, create, update, delete) A user cannot access another user's progress.
+       * @principle     Enforces document ownership and validates relational integrity via denormalized userId.
+       */
+      match /progress/{progressId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
     }
   }
 }
