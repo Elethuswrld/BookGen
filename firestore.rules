@@ -1,115 +1,42 @@
-/**
- * Core Philosophy: This ruleset enforces a strict user-ownership model. All data is considered private and is
- *                  scoped to the authenticated user who created it. There is no public or shared data.
- *
- * Data Structure: All application data is nested under the `/users/{userId}` path. This hierarchical structure
- *                 ensures that a user's entire data tree (profile, books, progress, etc.) can be secured with a
- *                 single, efficient ownership check based on the path.
- *
- * Key Security Decisions:
- * - Default Deny: All paths are closed by default. Access is granted explicitly on a per-collection basis.
- * - Strict Ownership: Users can only read or write data within their own `/users/{userId}` document tree.
- * - No User Listing: It is not possible to list documents in the top-level `/users` collection, preventing enumeration attacks.
- * - No Public Data: All operations require a user to be authenticated.
- *
- * Denormalization for Authorization: To ensure performant and secure authorization, critical ownership information is
- * denormalized. Specifically, the `Book` and `UserProgress` documents contain a `userId` field. On creation, this
- * field is validated to match the `{userId}` from the document path, creating a secure and immutable link back to the
- * owner. This avoids costly `get()` calls in subcollection rules.
- *
- * Structural Segregation: The entire data model is segregated by user ID at the root level (`/users/{userId}`). This
- * provides a strong security boundary between users and simplifies list queries, as clients can only query for data
-
- * they are authorized to see based on the path.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper Functions
-    // =================================
-
-    /**
-     * Returns true if the user is signed in.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Returns true if the signed-in user's UID matches the requested userId.
-     * This is the primary function for establishing document ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * Returns true if the user is the owner and the document already exists.
-     * CRITICAL: Used for all update and delete operations to prevent modifying non-existent data.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+    // users/{uid}
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Subcollections of user
+      match /{collection}/{docId} {
+        allow read, write: if isOwner(uid);
+      }
     }
 
-    // Collection Rules
-    // =================================
+    // books/{bookId}
+    match /books/{bookId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only backend processes can write books
 
-    /**
-     * @description   Manages user profile data.
-     * @path          /users/{userId}
-     * @allow         (create) An authenticated user can create their own user profile document.
-     * @allow         (get, update, delete) The owner can read, update, or delete their own profile.
-     * @deny          (list) Users cannot list all profiles in the `users` collection.
-     * @deny          (get, create, update, delete) A user cannot access another user's profile.
-     * @principle     Restricts access to a user's own data tree and allows for self-creation of a profile.
-     */
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
-
-      /**
-       * @description   Manages books uploaded by a user.
-       * @path          /users/{userId}/books/{bookId}
-       * @allow         (create, get, list, update, delete) The owner can manage all aspects of their own books.
-       * @deny          (get, list, create, update, delete) A user cannot access another user's books.
-       * @principle     Enforces document ownership within a user's data tree and validates relational integrity.
-       */
-      match /books/{bookId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isExistingOwner(userId);
-
-        /**
-         * @description   Recursively matches all subcollections under a book (chapters, summaries, etc.).
-         * @path          /users/{userId}/books/{bookId}/{document=**}
-         * @allow         (create, get, list, update, delete) The owner of the parent book can manage all nested documents.
-         * @principle     Inherits ownership from the path, securing all nested data under the user's root.
-         */
-        match /{document=**} {
-          allow read, write: if isOwner(userId);
-        }
+      // Subcollections of book
+      match /{collection}/{docId} {
+        allow read: if isSignedIn();
+        allow write: if false;
       }
+    }
 
-      /**
-       * @description   Manages a user's reading progress and quiz scores for books.
-       * @path          /users/{userId}/progress/{progressId}
-       * @allow         (create, get, list, update, delete) The owner can manage their own progress records.
-       * @deny          (get, list, create, update, delete) A user cannot access another user's progress.
-       * @principle     Enforces document ownership and validates relational integrity via denormalized userId.
-       */
-      match /progress/{progressId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-        allow delete: if isExistingOwner(userId);
-      }
+    // reads/{readId}
+    match /reads/{readId} {
+      allow read, write: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId);
     }
   }
 }

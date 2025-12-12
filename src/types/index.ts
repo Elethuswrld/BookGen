@@ -5,16 +5,19 @@ export interface Book {
   title: string;
   author: string;
   coverImage: string;
-  chapters: Chapter[];
-  userId: string;
+  uploader: string;
   uploadDate: Timestamp;
   genre: string;
+  status: 'processing' | 'processed' | 'failed';
+  storagePath: string;
+  error?: string;
 }
 
 export interface Chapter {
   id: number;
   title: string;
   content: string;
+  questions: Question[];
 }
 
 export interface Question {
@@ -33,12 +36,36 @@ export interface EvaluationResult {
   relatedContext: string;
 }
 
-export interface UserProgress {
-  id: string;
-  userId: string;
-  bookId: string;
-  lastChapterCompleted: number;
-  quizScores: number[];
+export interface UserProfile {
+    id: string;
+    email: string;
+    displayName: string;
+    photoURL: string;
+    createdAt: Timestamp;
+    uploadCount: number;
+    lastUploadTimestamp: Timestamp | null;
+    questionsGeneratedToday: number;
+    lastQuestionTimestamp: Timestamp | null;
+    isPremium: boolean;
+    xp: number;
+    rank: string;
+    dailyStreak: number;
+    lastRead: Timestamp | null;
+}
+
+export interface Read {
+    id: string;
+    userId: string;
+    bookId: string;
+    answers: { chapter: number; question: number; answer: string; }[];
+    scores: { [key: number]: number };
+}
+
+export interface Progress {
+    id: string;
+    currentChapter: number;
+    completedChapters: number[];
+    lastRead: Timestamp;
 }
 
 export interface ChapterSummary {

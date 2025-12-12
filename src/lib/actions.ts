@@ -6,12 +6,15 @@ import { highlightRelatedText } from "@/ai/flows/highlight-related-text";
 import { generateChapterSummary } from "@/ai/flows/generate-chapter-summary";
 import { analyzeCharacter } from "@/ai/flows/analyze-character";
 import { exploreThemes } from "@/ai/flows/explore-themes";
-import * as mammoth from 'mammoth';
-import pdf from 'pdf-parse';
 
-import type { Question, EvaluationResult, Book } from "@/types";
+import type { Question, EvaluationResult, Chapter } from "@/types";
 import { getFirebaseAdminServices } from '@/firebase/admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+
+// This function will be called within each action to get the necessary services.
+function getFirebaseServices() {
+    return initializeFirebase();
+}
 
 export async function generateQuestionsAction(
   chapterText: string
@@ -44,43 +47,43 @@ export async function highlightTextAction(
   return response.highlightedText;
 }
 
-async function getFileText(file: {
-    filepath: string;
-    originalFilename: string | null;
-    mimetype: string | null;
-}) {
-    const fs = require('fs').promises;
-    const fileBuffer = await fs.readFile(file.filepath);
-
-    if (file.mimetype === 'application/pdf') {
-        const data = await pdf(fileBuffer);
-        return data.text;
-    } else if (file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-        const result = await mammoth.extractRawText({ buffer: fileBuffer });
-        return result.value;
-    } else if (file.mimetype === 'text/plain') {
-        return fileBuffer.toString('utf-8');
-    } else {
-        try {
-            const result = await mammoth.extractRawText({ buffer: fileBuffer });
-            return result.value;
-        } catch (e) {
-            throw new Error("Unsupported file type. Please upload a .txt, .docx, or .pdf file.");
-        }
-    }
-}
-
 export async function uploadBookAction(formData: FormData, token: string) {
-    const { auth, firestore } = await getFirebaseAdminServices();
+    const { auth, firestore, storage } = await getFirebaseAdminServices();
 
     if (!token) {
         throw new Error("Missing auth token.");
     }
-    
-    // Verify the auth token using Firebase Admin
+
     const decoded = await auth.verifyIdToken(token);
     const userId = decoded.uid;
-    
+
+    const userRef = firestore.collection('users').doc(userId);
+    const userDoc = await userRef.get();
+    let userData = userDoc.data();
+
+    if (!userDoc.exists || !userData) {
+        userData = {
+            email: decoded.email,
+            displayName: decoded.name,
+            photoURL: decoded.picture,
+            createdAt: Timestamp.now(),
+            uploadCount: 0,
+            lastUploadTimestamp: null,
+            questionsGeneratedToday: 0,
+            lastQuestionTimestamp: null,
+            isPremium: false,
+            xp: 0,
+            rank: 'Beginner',
+            dailyStreak: 0,
+        };
+        await userRef.set(userData);
+    } else {
+        const MAX_UPLOADS = 5;
+        if (!userData.isPremium && userData.uploadCount >= MAX_UPLOADS) {
+            throw new Error("You have reached your upload limit of 5 books. Please upgrade to premium for unlimited uploads.");
+        }
+    }
+
     const title = formData.get('title') as string;
     const author = formData.get('author') as string;
     const coverImage = formData.get('coverImage') as string;
@@ -91,54 +94,146 @@ export async function uploadBookAction(formData: FormData, token: string) {
         throw new Error("Book file is required.");
     }
 
-    const tempFilePath = `/tmp/${file.name}`;
-    const fs = require('fs').promises;
-    await fs.writeFile(tempFilePath, Buffer.from(await file.arrayBuffer()));
+    const bookRef = firestore.collection('books').doc();
+    const bookId = bookRef.id;
 
-    const bookText = await getFileText({
-        filepath: tempFilePath,
-        originalFilename: file.name,
-        mimetype: file.type,
+    const filePath = `uploads/${userId}/${bookId}/${file.name}`;
+    const bucket = storage.bucket();
+    await bucket.upload(file.path, {
+        destination: filePath,
+        metadata: {
+            contentType: file.type,
+            metadata: {
+                firebaseStorageDownloadTokens: bookId,
+            },
+        },
     });
-    
-    await fs.unlink(tempFilePath);
 
-    if (!bookText) {
-        throw new Error("Could not extract text from the file.");
-    }
-
-    const chapters = [{
-      id: 1,
-      title: "Full Text",
-      content: bookText,
-    }];
-
-    const newBook: Omit<Book, 'id' | 'uploadDate'> & { uploadDate: Timestamp } = {
-        title: title,
-        author: author,
-        coverImage: coverImage,
-        genre: genre,
-        chapters: chapters,
-        userId: userId,
+    await bookRef.set({
+        title,
+        author,
+        coverImage,
+        genre,
+        uploader: userId,
         uploadDate: Timestamp.now(),
-    };
+        status: 'processing',
+        storagePath: filePath,
+    });
 
-    const userBooksCollection = firestore.collection(`users/${userId}/books`);
-    const docRef = await userBooksCollection.add(newBook);
-    return docRef.id;
+    await userRef.update({
+        uploadCount: FieldValue.increment(1),
+        lastUploadTimestamp: Timestamp.now(),
+    });
+
+    return bookId;
 }
 
-export async function generateSummaryAction(chapterText: string) {
-    const response = await generateChapterSummary({ chapterText });
+export async function finishChapterAction(bookId: string, chapter: number, answers: string[], token: string) {
+    const { auth, firestore } = await getFirebaseAdminServices();
+
+    if (!token) {
+        throw new Error("Missing auth token.");
+    }
+
+    const decoded = await auth.verifyIdToken(token);
+    const userId = decoded.uid;
+
+    const bookRef = firestore.collection('books').doc(bookId);
+    const chapterRef = bookRef.collection('chapters').doc('all');
+    const chapterDoc = await chapterRef.get();
+    const chapterData = chapterDoc.data();
+
+    if (!chapterData) {
+        throw new Error("Chapter not found.");
+    }
+
+    const questions = chapterData.data[chapter - 1].questions;
+    const evaluation = await evaluateAnswersAction(
+        chapterData.data[chapter - 1].content,
+        questions,
+        answers
+    );
+
+    const score = evaluation.reduce((acc, result) => acc + (result.isCorrect ? 1 : 0), 0);
+    const xpGained = score * 10;
+
+    const userRef = firestore.collection('users').doc(userId);
+    const userDoc = await userRef.get();
+    const userData = userDoc.data() || {};
+
+    const lastRead = userData.lastRead ? userData.lastRead.toDate() : null;
+    const now = new Date();
+    const oneDay = 24 * 60 * 60 * 1000;
+    const dailyStreak = lastRead && now.getTime() - lastRead.getTime() < oneDay
+        ? userData.dailyStreak + 1
+        : 1;
+
+    const newXp = userData.xp + xpGained;
+    const newRank = newXp > 1000 ? 'Expert' : newXp > 500 ? 'Intermediate' : 'Beginner';
+
+    await userRef.update({
+        xp: newXp,
+        rank: newRank,
+        dailyStreak: dailyStreak,
+        lastRead: Timestamp.now(),
+    });
+
+    const readRef = firestore.collection('reads').doc(`${userId}_${bookId}`);
+    await readRef.set({
+        userId,
+        bookId,
+        answers: FieldValue.arrayUnion(...answers.map((answer, i) => ({ chapter, question: i, answer }))),
+        scores: { [chapter]: score },
+    }, { merge: true });
+
+    const progressRef = userRef.collection('progress').doc(bookId);
+    await progressRef.set({
+        currentChapter: chapter + 1,
+        completedChapters: FieldValue.arrayUnion(chapter),
+        lastRead: Timestamp.now(),
+    }, { merge: true });
+
+    return { score, xpGained };
+}
+
+async function getBookText(bookId: string): Promise<string> {
+    const { firestore } = await getFirebaseAdminServices();
+    const chapterRef = firestore.collection('books').doc(bookId).collection('chapters').doc('all');
+    const chapterDoc = await chapterRef.get();
+    const chapterData = chapterDoc.data() as { data: Chapter[] } | undefined;
+
+    if (!chapterDoc.exists || !chapterData) {
+        throw new Error('Chapters not found for this book.');
+    }
+
+    return chapterData.data.map(c => c.content).join('\n\n');
+}
+
+export async function generateSummaryAction(bookId: string, chapterId: number) {
+    const { firestore } = await getFirebaseAdminServices();
+    const chapterRef = firestore.collection('books').doc(bookId).collection('chapters').doc('all');
+    const chapterDoc = await chapterRef.get();
+    const chapterData = chapterDoc.data() as { data: Chapter[] } | undefined;
+    if (!chapterDoc.exists || !chapterData) {
+        throw new Error('Chapters not found for this book.');
+    }
+    const chapter = chapterData.data.find(c => c.id === chapterId);
+    if (!chapter) {
+        throw new Error('Chapter not found.');
+    }
+
+    const response = await generateChapterSummary({ chapterText: chapter.content });
     return response;
 }
 
-export async function analyzeCharacterAction(bookText: string, characterName: string) {
+export async function analyzeCharacterAction(bookId: string, characterName: string) {
+    const bookText = await getBookText(bookId);
     const response = await analyzeCharacter({ bookText, characterName });
     return response;
 }
 
-export async function exploreThemesAction(bookText: string) {
+export async function exploreThemesAction(bookId: string) {
+    const bookText = await getBookText(bookId);
     const response = await exploreThemes({ bookText });
     return response;
 }

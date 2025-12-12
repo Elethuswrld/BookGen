@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState } from "react";
 import type { EvaluationResult, Chapter } from "@/types";
@@ -17,13 +17,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, BookOpen, Repeat, ArrowLeft } from "lucide-react";
+import { CheckCircle, XCircle, BookOpen, Repeat, ArrowLeft, ArrowRight } from "lucide-react";
 import { highlightTextAction } from "@/lib/actions";
 import { Progress } from "@/components/ui/progress";
 import Link from 'next/link';
 
 interface QuizResultsProps {
   results: EvaluationResult[];
+  score: number;
+  xpGained: number;
   chapter: Chapter;
   bookId: string;
   onRetake: () => void;
@@ -76,21 +78,20 @@ function HighlightedText({
   );
 }
 
-export function QuizResults({ results, chapter, bookId, onRetake }: QuizResultsProps) {
-  const correctAnswers = results.filter((r) => r.isCorrect).length;
+export function QuizResults({ results, score, xpGained, chapter, bookId, onRetake }: QuizResultsProps) {
   const totalQuestions = results.length;
-  const score = totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
+  const percentage = totalQuestions > 0 ? (score / totalQuestions) * 100 : 0;
 
   return (
     <div className="space-y-8">
         <Card>
             <CardHeader>
                 <CardTitle className="font-headline text-2xl">Quiz Results</CardTitle>
-                <CardDescription>You scored {correctAnswers} out of {totalQuestions}.</CardDescription>
+                <CardDescription>You scored {score} out of {totalQuestions} and earned {xpGained} XP!</CardDescription>
             </CardHeader>
             <CardContent>
-                <Progress value={score} className="w-full" />
-                <p className="text-center font-bold text-lg mt-2">{Math.round(score)}%</p>
+                <Progress value={percentage} className="w-full" />
+                <p className="text-center font-bold text-lg mt-2">{Math.round(percentage)}%</p>
             </CardContent>
         </Card>
 
@@ -135,7 +136,12 @@ export function QuizResults({ results, chapter, bookId, onRetake }: QuizResultsP
             <Link href={`/books/${bookId}/${chapter.id}`}>
                 <Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4"/>Back to Chapter</Button>
             </Link>
-            <Button onClick={onRetake}><Repeat className="mr-2 h-4 w-4"/>Retake Quiz</Button>
+            <div className="flex gap-4">
+                <Button onClick={onRetake}><Repeat className="mr-2 h-4 w-4"/>Retake Quiz</Button>
+                <Link href={`/books/${bookId}/${chapter.id + 1}`}>
+                    <Button variant="outline">Next Chapter<ArrowRight className="ml-2 h-4 w-4"/></Button>
+                </Link>
+            </div>
         </div>
     </div>
   );

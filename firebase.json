@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "source": "dist/functions",
+    "runtime": "nodejs20"
+  },
+  "hosting": {
+    "public": ".next",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

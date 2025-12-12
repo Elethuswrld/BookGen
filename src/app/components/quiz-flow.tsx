@@ -1,15 +1,16 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import type { Chapter, Question, EvaluationResult } from "@/types";
-import { generateQuestionsAction, evaluateAnswersAction } from "@/lib/actions";
+import { useState } from "react";
+import type { Chapter, EvaluationResult, Question } from "@/types";
+import { finishChapterAction } from "@/lib/actions";
 import { QuizForm } from "./quiz-form";
 import { QuizResults } from "./quiz-results";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useUser } from "@/firebase";
 
-type QuizState = "idle" | "loading" | "taking" | "evaluating" | "results";
+type QuizState = "idle" | "taking" | "evaluating" | "results";
 
 interface QuizFlowProps {
   chapter: Chapter;
@@ -18,42 +19,44 @@ interface QuizFlowProps {
 
 export function QuizFlow({ chapter, bookId }: QuizFlowProps) {
   const [state, setState] = useState<QuizState>("idle");
-  const [questions, setQuestions] = useState<Question[]>([]);
   const [results, setResults] = useState<EvaluationResult[]>([]);
+  const [score, setScore] = useState(0);
+  const [xpGained, setXpGained] = useState(0);
   const { toast } = useToast();
+  const { user } = useUser();
 
-  const handleStartQuiz = async () => {
-    setState("loading");
-    try {
-      const generatedQuestions = await generateQuestionsAction(chapter.content);
-      if (generatedQuestions && generatedQuestions.length > 0) {
-        setQuestions(generatedQuestions);
+  const questions = chapter.questions;
+
+  const handleStartQuiz = () => {
+    if (questions && questions.length > 0) {
         setState("taking");
-      } else {
-        throw new Error("No questions were generated.");
-      }
-    } catch (error) {
-      console.error("Failed to generate questions:", error);
-      toast({
-        title: "Error",
-        description: "Could not generate quiz questions. Please try again later.",
-        variant: "destructive",
-      });
-      setState("idle");
+    } else {
+        toast({
+            title: "No Questions",
+            description: "There are no questions available for this chapter yet.",
+            variant: "destructive",
+        });
     }
   };
 
   const handleSubmitQuiz = async (userAnswers: string[]) => {
     setState("evaluating");
     try {
-      const evaluationResults = await evaluateAnswersAction(
-        chapter.content,
-        questions,
-        userAnswers
+      if (!user) throw new Error("User not authenticated.");
+
+      const token = await user.getIdToken();
+      const { evaluation, score, xpGained } = await finishChapterAction(
+        bookId,
+        chapter.id,
+        userAnswers,
+        token
       );
-      setResults(evaluationResults);
+      setResults(evaluation);
+      setScore(score);
+      setXpGained(xpGained);
       setState("results");
-    } catch (error)_ {
+
+    } catch (error) {
       console.error("Failed to evaluate answers:", error);
       toast({
         title: "Error",
@@ -65,9 +68,8 @@ export function QuizFlow({ chapter, bookId }: QuizFlowProps) {
   };
 
   const handleRetakeQuiz = () => {
-    setQuestions([]);
     setResults([]);
-    setState("idle");
+    setState("taking");
   }
 
   if (state === "idle") {
@@ -76,15 +78,6 @@ export function QuizFlow({ chapter, bookId }: QuizFlowProps) {
         <Button onClick={handleStartQuiz} size="lg" className="bg-accent text-accent-foreground hover:bg-accent/80">
           Start Quiz
         </Button>
-      </div>
-    );
-  }
-
-  if (state === "loading") {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 text-center p-8">
-        <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
-        <p className="text-muted-foreground">Generating your quiz...</p>
       </div>
     );
   }
@@ -100,7 +93,14 @@ export function QuizFlow({ chapter, bookId }: QuizFlowProps) {
   }
 
   if (state === "results") {
-    return <QuizResults results={results} chapter={chapter} bookId={bookId} onRetake={handleRetakeQuiz} />;
+    return <QuizResults 
+        results={results} 
+        score={score} 
+        xpGained={xpGained} 
+        chapter={chapter} 
+        bookId={bookId} 
+        onRetake={handleRetakeQuiz} 
+    />;
   }
 
   return null;

@@ -37,14 +37,14 @@ export function BookInsights({ book }: BookInsightsProps) {
   const firestore = useFirestore();
 
   const characterAnalysisRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return collection(firestore, `users/${user.uid}/books/${book.id}/characterAnalysis`);
-  }, [firestore, user, book.id]);
+    if (!firestore) return null;
+    return collection(firestore, `books/${book.id}/characterAnalysis`);
+  }, [firestore, book.id]);
 
   const themeRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return collection(firestore, `users/${user.uid}/books/${book.id}/themes`);
-  }, [firestore, user, book.id]);
+    if (!firestore) return null;
+    return collection(firestore, `books/${book.id}/themes`);
+  }, [firestore, book.id]);
 
   const { data: characterAnalyses } = useCollection<CharacterAnalysis>(characterAnalysisRef);
   const { data: themes } = useCollection<Theme>(themeRef);
@@ -64,15 +64,14 @@ export function BookInsights({ book }: BookInsightsProps) {
     }
     setIsLoading(true);
     try {
-      const bookText = book.chapters.map(c => c.content).join('\n\n');
-      const result = await analyzeCharacterAction(bookText, selectedCharacter);
+      const result = await analyzeCharacterAction(book.id, selectedCharacter);
       
-      if (characterAnalysisRef) {
+      if (characterAnalysisRef && user) {
           const newAnalysis: Omit<CharacterAnalysis, 'id'> = {
               characterName: selectedCharacter,
               analysisText: result.analysis,
               bookId: book.id,
-              userId: user!.uid,
+              userId: user.uid,
           };
           addDocumentNonBlocking(characterAnalysisRef, newAnalysis);
       }
@@ -89,16 +88,15 @@ export function BookInsights({ book }: BookInsightsProps) {
   const handleExploreThemes = async () => {
     setIsLoading(true);
     try {
-      const bookText = book.chapters.map(c => c.content).join('\n\n');
-      const result = await exploreThemesAction(bookText);
+      const result = await exploreThemesAction(book.id);
       
-      if (themeRef) {
+      if (themeRef && user) {
           for (const theme of result.themes) {
             const newTheme: Omit<Theme, 'id'> = {
                 themeName: theme.theme,
                 description: theme.description,
                 bookId: book.id,
-                userId: user!.uid,
+                userId: user.uid,
             };
             addDocumentNonBlocking(themeRef, newTheme);
           }
@@ -112,8 +110,6 @@ export function BookInsights({ book }: BookInsightsProps) {
       setIsLoading(false);
     }
   };
-
-  const existingCharacters = Array.from(new Set(characterAnalyses?.map(a => a.characterName)));
 
   return (
     <div className="p-4 border-t">
@@ -180,9 +176,10 @@ export function BookInsights({ book }: BookInsightsProps) {
 
           {insightType === 'themes' && (
             <div className="py-4">
-              {isLoading ? (
+              {isLoading && (!themes || themes.length === 0) ? (
                 <div className="flex items-center justify-center">
                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                   <p className="ml-2 text-muted-foreground">Analyzing themes...</p>
                 </div>
               ) : (
                 themes && themes.length > 0 ? (

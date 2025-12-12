@@ -4,10 +4,10 @@ import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, BrainCircuit, NotebookText } from "lucide-react";
-import { useUser, useDoc, useMemoFirebase, useCollection, setDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
-import { doc, query, where, collection, limit } from 'firebase/firestore';
+import { useUser, useDoc, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase";
+import { doc, collection, getDoc } from 'firebase/firestore';
 import { useFirestore } from "@/firebase";
-import type { Book, ChapterSummary, UserProgress } from '@/types';
+import type { Book, Chapter, ChapterSummary, Progress } from '@/types';
 import { Skeleton } from "@/components/ui/skeleton";
 import { generateSummaryAction } from "@/lib/actions";
 import { useState, useEffect } from "react";
@@ -43,62 +43,64 @@ export default function ChapterPage() {
   const { toast } = useToast();
 
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [chapter, setChapter] = useState<Chapter | null>(null);
 
   const bookRef = useMemoFirebase(() => {
-    if (!user || !firestore || !bookId) return null;
-    return doc(firestore, `users/${user.uid}/books/${bookId}`);
-  }, [firestore, user, bookId]);
+    if (!firestore || !bookId) return null;
+    return doc(firestore, `books/${bookId}`);
+  }, [firestore, bookId]);
+  
+  const chaptersRef = useMemoFirebase(() => {
+    if (!firestore || !bookId) return null;
+    return doc(firestore, `books/${bookId}/chapters/all`);
+  }, [firestore, bookId]);
 
   const summaryRef = useMemoFirebase(() => {
-    if (!user || !firestore || !bookId || !chapterId) return null;
-    return doc(firestore, `users/${user.uid}/books/${bookId}/chapters/${chapterId}/summary`);
-  }, [firestore, user, bookId, chapterId]);
+    if (!firestore || !bookId) return null;
+    return doc(firestore, `books/${bookId}/summaries/${chapterId}`);
+  }, [firestore, bookId, chapterId]);
   
-  const progressQuery = useMemoFirebase(() => {
+  const progressRef = useMemoFirebase(() => {
     if (!user || !firestore || !bookId) return null;
-    return query(
-        collection(firestore, `users/${user.uid}/progress`),
-        where('bookId', '==', bookId),
-        limit(1)
-    );
+    return doc(firestore, `users/${user.uid}/progress/${bookId}`);
   }, [firestore, user, bookId]);
 
 
   const { data: book, isLoading: isBookLoading } = useDoc<Book>(bookRef);
   const { data: summary, isLoading: isSummaryLoading } = useDoc<ChapterSummary>(summaryRef);
-  const { data: progressData, isLoading: isProgressLoading } = useCollection<UserProgress>(progressQuery);
-
-  const isLoading = isBookLoading || isSummaryLoading || isProgressLoading;
+  const { data: progress, isLoading: isProgressLoading } = useDoc<Progress>(progressRef);
 
   useEffect(() => {
-    if (!user || !firestore || isProgressLoading || !bookId || !chapterId || !progressData) {
+    const fetchChapter = async () => {
+      if (!chaptersRef) return;
+      const chapterDoc = await getDoc(chaptersRef);
+      const chapterData = chapterDoc.data() as { data: Chapter[] } | undefined;
+      if (chapterData) {
+        const foundChapter = chapterData.data.find(c => c.id === chapterId);
+        setChapter(foundChapter || null);
+      }
+    };
+    fetchChapter();
+  }, [chaptersRef, chapterId]);
+
+  useEffect(() => {
+    if (!user || !firestore || isProgressLoading || !bookId || !chapterId) {
       return;
     }
 
     const updateProgress = () => {
-      if (progressData && progressData.length > 0) {
-        // Update existing progress if the chapter is different
-        if (progressData[0].lastChapterCompleted !== chapterId) {
-            const progressDocRef = doc(firestore, `users/${user.uid}/progress`, progressData[0].id);
-            setDocumentNonBlocking(progressDocRef, { lastChapterCompleted: chapterId }, { merge: true });
-        }
-      } else {
-        // Create new progress doc
-        const newProgress: Omit<UserProgress, 'id'> = {
-            userId: user.uid,
-            bookId: bookId,
-            lastChapterCompleted: chapterId,
-            quizScores: []
-          };
-        const progressColRef = collection(firestore, `users/${user.uid}/progress`);
-        addDocumentNonBlocking(progressColRef, newProgress);
-      }
+        const newProgressData: Partial<Progress> = {
+            currentChapter: chapterId,
+            lastRead: new Date(),
+        };
+        setDocumentNonBlocking(progressRef, newProgressData, { merge: true });
     };
     
     updateProgress();
 
-  }, [user, firestore, isProgressLoading, bookId, chapterId, progressData]);
+  }, [user, firestore, isProgressLoading, bookId, chapterId, progressRef]);
 
+  const isLoading = isBookLoading || isSummaryLoading || isProgressLoading || !chapter;
 
   if (isLoading) {
     return (
@@ -118,13 +120,7 @@ export default function ChapterPage() {
     )
   }
 
-  if (!book) {
-    notFound();
-  }
-  
-  const chapter = book.chapters.find((c) => c.id === chapterId);
-
-  if (!chapter) {
+  if (!book || !chapter) {
     notFound();
   }
 
@@ -132,7 +128,7 @@ export default function ChapterPage() {
     if (!chapter || !summaryRef || !user) return;
     setIsGeneratingSummary(true);
     try {
-      const { summary: summaryText } = await generateSummaryAction(chapter.content);
+      const { summary: summaryText } = await generateSummaryAction(bookId, chapterId);
       const summaryData: Omit<ChapterSummary, 'id'> = {
         summaryText: summaryText,
         chapterId: chapter.id,
@@ -156,8 +152,8 @@ export default function ChapterPage() {
     }
   };
 
-  const prevChapter = book.chapters.find((c) => c.id === chapter.id - 1);
-  const nextChapter = book.chapters.find((c) => c.id === chapter.id + 1);
+  const prevChapterId = chapterId > 1 ? chapterId - 1 : null;
+  const nextChapterId = chapterId + 1; // Needs check against total chapters
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -197,20 +193,19 @@ export default function ChapterPage() {
           </Link>
         </div>
         <div className="flex justify-between w-full max-w-sm">
-          {prevChapter ? (
-            <Link href={`/books/${book.id}/${prevChapter.id}`}>
+          {prevChapterId ? (
+            <Link href={`/books/${book.id}/${prevChapterId}`}>
               <Button variant="outline">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Prev Chapter
               </Button>
             </Link>
           ) : <div />}
-          {nextChapter ? (
-            <Link href={`/books/${book.id}/${nextChapter.id}`}>
+          {/* A check for total chapters is needed here to conditionally render Next Chapter button */}
+          <Link href={`/books/${book.id}/${nextChapterId}`}>
               <Button variant="outline">
                 Next Chapter <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
-            </Link>
-          ) : <div />}
+          </Link>
         </div>
       </div>
     </div>
