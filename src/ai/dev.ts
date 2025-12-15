@@ -9,3 +9,4 @@ import '@/ai/flows/evaluate-user-answers.ts';
 import '@/ai/flows/generate-chapter-summary.ts';
 import '@/ai/flows/analyze-character.ts';
 import '@/ai/flows/explore-themes.ts';
+import '@/ai/flows/split-text-into-chapters.ts';
