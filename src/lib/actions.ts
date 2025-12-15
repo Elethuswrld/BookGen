@@ -11,11 +11,6 @@ import type { Question, EvaluationResult, Chapter } from "@/types";
 import { getFirebaseAdminServices } from '@/firebase/admin';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
-// This function will be called within each action to get the necessary services.
-function getFirebaseServices() {
-    return initializeFirebase();
-}
-
 export async function generateQuestionsAction(
   chapterText: string
 ): Promise<Question[]> {
@@ -54,8 +49,14 @@ export async function uploadBookAction(formData: FormData, token: string) {
         throw new Error("Missing auth token.");
     }
 
-    const decoded = await auth.verifyIdToken(token);
-    const userId = decoded.uid;
+    let userId: string;
+    try {
+        const decoded = await auth.verifyIdToken(token);
+        userId = decoded.uid;
+    } catch (error) {
+        console.error("Token verification error:", error);
+        throw new Error(`Authentication failed: ${error instanceof Error ? error.message : 'Invalid token'}`);
+    }
 
     const userRef = firestore.collection('users').doc(userId);
     const userDoc = await userRef.get();
@@ -63,9 +64,9 @@ export async function uploadBookAction(formData: FormData, token: string) {
 
     if (!userDoc.exists || !userData) {
         userData = {
-            email: decoded.email,
-            displayName: decoded.name,
-            photoURL: decoded.picture,
+            email: '',
+            displayName: '',
+            photoURL: '',
             createdAt: Timestamp.now(),
             uploadCount: 0,
             lastUploadTimestamp: null,
@@ -94,13 +95,19 @@ export async function uploadBookAction(formData: FormData, token: string) {
         throw new Error("Book file is required.");
     }
 
+    // Convert File to Buffer for upload
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
     const bookRef = firestore.collection('books').doc();
     const bookId = bookRef.id;
 
     const filePath = `uploads/${userId}/${bookId}/${file.name}`;
     const bucket = storage.bucket();
-    await bucket.upload(file.path, {
-        destination: filePath,
+    const fileRef = bucket.file(filePath);
+
+    // Upload the file
+    await fileRef.save(buffer, {
         metadata: {
             contentType: file.type,
             metadata: {
@@ -109,6 +116,20 @@ export async function uploadBookAction(formData: FormData, token: string) {
         },
     });
 
+    // Create book document in users collection
+    const userBookRef = firestore.collection('users').doc(userId).collection('books').doc(bookId);
+    await userBookRef.set({
+        title,
+        author,
+        coverImage,
+        genre,
+        uploader: userId,
+        uploadDate: Timestamp.now(),
+        status: 'processing',
+        storagePath: filePath,
+    });
+
+    // Also create in main books collection
     await bookRef.set({
         title,
         author,
@@ -128,7 +149,7 @@ export async function uploadBookAction(formData: FormData, token: string) {
     return bookId;
 }
 
-export async function finishChapterAction(bookId: string, chapter: number, answers: string[], token: string) {
+export async function finishChapterAction(bookId: string, chapterId: number, answers: string[], token: string) {
     const { auth, firestore } = await getFirebaseAdminServices();
 
     if (!token) {
@@ -147,9 +168,11 @@ export async function finishChapterAction(bookId: string, chapter: number, answe
         throw new Error("Chapter not found.");
     }
 
-    const questions = chapterData.data[chapter - 1].questions;
+    const questions = chapterData.data[chapterId - 1].questions;
+    const chapterContent = chapterData.data[chapterId - 1].content;
+    
     const evaluation = await evaluateAnswersAction(
-        chapterData.data[chapter - 1].content,
+        chapterContent,
         questions,
         answers
     );
@@ -165,10 +188,10 @@ export async function finishChapterAction(bookId: string, chapter: number, answe
     const now = new Date();
     const oneDay = 24 * 60 * 60 * 1000;
     const dailyStreak = lastRead && now.getTime() - lastRead.getTime() < oneDay
-        ? userData.dailyStreak + 1
+        ? (userData.dailyStreak || 0) + 1
         : 1;
 
-    const newXp = userData.xp + xpGained;
+    const newXp = (userData.xp || 0) + xpGained;
     const newRank = newXp > 1000 ? 'Expert' : newXp > 500 ? 'Intermediate' : 'Beginner';
 
     await userRef.update({
@@ -178,22 +201,21 @@ export async function finishChapterAction(bookId: string, chapter: number, answe
         lastRead: Timestamp.now(),
     });
 
-    const readRef = firestore.collection('reads').doc(`${userId}_${bookId}`);
-    await readRef.set({
-        userId,
-        bookId,
-        answers: FieldValue.arrayUnion(...answers.map((answer, i) => ({ chapter, question: i, answer }))),
-        scores: { [chapter]: score },
-    }, { merge: true });
-
     const progressRef = userRef.collection('progress').doc(bookId);
+    const progressDoc = await progressRef.get();
+    const progressData = progressDoc.data() || {};
+    
     await progressRef.set({
-        currentChapter: chapter + 1,
-        completedChapters: FieldValue.arrayUnion(chapter),
+        bookId,
+        userId,
+        currentChapter: chapterId,
+        lastChapterCompleted: chapterId,
+        completedChapters: FieldValue.arrayUnion(chapterId),
         lastRead: Timestamp.now(),
+        quizScores: [...(progressData.quizScores || []), score],
     }, { merge: true });
 
-    return { score, xpGained };
+    return { evaluation, score, xpGained };
 }
 
 async function getBookText(bookId: string): Promise<string> {

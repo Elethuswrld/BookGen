@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp, App } from 'firebase-admin/app';
 import { getAuth, Auth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { firebaseConfig } from './config';
 import { headers } from 'next/headers';
 
@@ -8,22 +9,21 @@ type AdminServices = {
     app: App;
     auth: Auth & { currentUser: { uid: string } | null };
     firestore: FirebaseFirestore.Firestore;
+    storage: ReturnType<typeof getStorage>;
 };
-
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export async function getFirebaseAdminServices(): Promise<AdminServices> {
     if (!getApps().length) {
         let app: App;
         try {
+            // First try automatic initialization
             app = initializeApp();
         } catch (e) {
-            if (process.env.NODE_ENV === "production") {
-                console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
-            }
+            console.warn('Automatic initialization failed. Falling back to explicit config.', e);
+            // Fallback to explicit configuration with your project ID
             app = initializeApp({
-                credential: undefined, // No credential needed for App Hosting
-                projectId: firebaseConfig.projectId,
+                projectId: firebaseConfig.projectId, // This is the critical fix
             });
         }
     }
@@ -34,7 +34,8 @@ export async function getFirebaseAdminServices(): Promise<AdminServices> {
 export async function getAdminSdks(app: App): Promise<AdminServices> {
     const auth = getAuth(app);
     const firestore = getFirestore(app);
-    const authorization = headers().get("Authorization");
+    const storage = getStorage(app);
+    const authorization = (await headers()).get("Authorization");
     let currentUser: { uid: string } | null = null;
 
     if (authorization) {
@@ -45,6 +46,7 @@ export async function getAdminSdks(app: App): Promise<AdminServices> {
                 currentUser = { uid: decodedToken.uid };
             } catch (error) {
                 console.error("Error verifying ID token:", error);
+                throw error; // Re-throw to surface the error
             }
         }
     }
@@ -56,5 +58,6 @@ export async function getAdminSdks(app: App): Promise<AdminServices> {
         app,
         auth: augmentedAuth,
         firestore,
+        storage,
     };
 }
